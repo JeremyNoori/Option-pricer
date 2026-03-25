@@ -1129,6 +1129,7 @@ def compute_price_scenarios(spot, distributions):
     return scenarios
 
 
+@st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
 def fit_garch11(log_rets, horizon=30):
     """
     GARCH(1,1) vol forecast with MLE parameter estimation.
@@ -1212,6 +1213,7 @@ def fit_gev_params(log_rets):
     return c, loc, scale
 
 
+@st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
 def project_distributions_30d_enhanced(
     spot, log_rets, mu_hist, sigma_hist, regime, regime_confidence,
     btc_beta, btc_mu, eth_beta, eth_mu, fg_score,
@@ -1353,7 +1355,8 @@ def compute_model_conviction(distributions, spot):
     }
 
 
-def compute_conditional_distributions(spot, log_rets_xdc, btc_rets, eth_rets, 
+@st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
+def compute_conditional_distributions(spot, log_rets_xdc, btc_rets, eth_rets,
                                        sigma_hist, n_sims=50_000, seed=77):
     """
     Conditional distributions: 
@@ -1637,26 +1640,34 @@ strike_offsets = [0.70, 0.80, 0.90, 1.00, 1.10, 1.20, 1.30, 1.40, 1.50]
 strike_labels  = ["-30%", "-20%", "-10%", "ATM", "+10%", "+20%", "+30%", "+40%", "+50%"]
 strikes        = [spot * x for x in strike_offsets]
 
-call_prices, put_prices, call_greeks_list, put_greeks_list = [], [], [], []
 
-for K in strikes:
-    if model_choice == "Black-Scholes":
-        cp = black_scholes(spot, K, T, r, sigma, 'call')
-        pp = black_scholes(spot, K, T, r, sigma, 'put')
-    elif model_choice == "Jump-Diffusion (Merton)":
-        cp = merton_jump_diffusion(spot, K, T, r, sigma, lam_j, mu_j, sig_j, 'call')
-        pp = merton_jump_diffusion(spot, K, T, r, sigma, lam_j, mu_j, sig_j, 'put')
-    elif model_choice == "Monte Carlo":
-        cp, _, _ = monte_carlo_price(spot, K, T, r, sigma, 'call')
-        pp, _, _ = monte_carlo_price(spot, K, T, r, sigma, 'put')
-    else:  # MC + Jumps
-        cp, _, _ = monte_carlo_price(spot, K, T, r, sigma, 'call', jump=True, lam=lam_j, mu_j=mu_j, sigma_j=sig_j)
-        pp, _, _ = monte_carlo_price(spot, K, T, r, sigma, 'put',  jump=True, lam=lam_j, mu_j=mu_j, sigma_j=sig_j)
-    
-    call_prices.append(cp)
-    put_prices.append(pp)
-    call_greeks_list.append(compute_greeks(spot, K, T, r, sigma, 'call'))
-    put_greeks_list.append(compute_greeks(spot, K, T, r, sigma, 'put'))
+@st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
+def _compute_strike_grid(_spot, _strikes_tuple, _T, _r, _sigma, _model_choice, _lam_j, _mu_j, _sig_j):
+    """Compute call/put prices and Greeks for the strike grid. Cached to avoid reruns."""
+    _call_prices, _put_prices, _call_greeks, _put_greeks = [], [], [], []
+    for K in _strikes_tuple:
+        if _model_choice == "Black-Scholes":
+            cp = black_scholes(_spot, K, _T, _r, _sigma, 'call')
+            pp = black_scholes(_spot, K, _T, _r, _sigma, 'put')
+        elif _model_choice == "Jump-Diffusion (Merton)":
+            cp = merton_jump_diffusion(_spot, K, _T, _r, _sigma, _lam_j, _mu_j, _sig_j, 'call')
+            pp = merton_jump_diffusion(_spot, K, _T, _r, _sigma, _lam_j, _mu_j, _sig_j, 'put')
+        elif _model_choice == "Monte Carlo":
+            cp, _, _ = monte_carlo_price(_spot, K, _T, _r, _sigma, 'call')
+            pp, _, _ = monte_carlo_price(_spot, K, _T, _r, _sigma, 'put')
+        else:  # MC + Jumps
+            cp, _, _ = monte_carlo_price(_spot, K, _T, _r, _sigma, 'call', jump=True, lam=_lam_j, mu_j=_mu_j, sigma_j=_sig_j)
+            pp, _, _ = monte_carlo_price(_spot, K, _T, _r, _sigma, 'put',  jump=True, lam=_lam_j, mu_j=_mu_j, sigma_j=_sig_j)
+        _call_prices.append(cp)
+        _put_prices.append(pp)
+        _call_greeks.append(compute_greeks(_spot, K, _T, _r, _sigma, 'call'))
+        _put_greeks.append(compute_greeks(_spot, K, _T, _r, _sigma, 'put'))
+    return _call_prices, _put_prices, _call_greeks, _put_greeks
+
+
+call_prices, put_prices, call_greeks_list, put_greeks_list = _compute_strike_grid(
+    spot, tuple(strikes), T, r, sigma, model_choice, lam_j, mu_j, sig_j
+)
 
 
 
@@ -2146,23 +2157,34 @@ with tab4:
             <div class="metric-sub">Cost of embedded put = max downside</div>
         </div>''', unsafe_allow_html=True)
 
-    # Snowball MC simulation — 10,000 paths
+    # Snowball MC simulation — 10,000 paths (vectorized)
     st.markdown("**Monte Carlo Snowball Outcomes (10,000 paths)**")
-    np.random.seed(42)
-    n_sims_sb = 10_000
-    outcomes = []
-    period_len = T / T_periods
 
-    for _ in range(n_sims_sb):
-        path_spots = [spot]
-        for p in range(T_periods):
-            z = np.random.normal()
-            next_s = path_spots[-1] * np.exp((r - 0.5*sigma**2)*period_len + sigma*np.sqrt(period_len)*z)
-            path_spots.append(next_s)
-        payout = snowball_payoff(path_spots[1:], spot, barrier, coupon_rate, T_periods)
-        outcomes.append(payout * 100)
+    @st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
+    def _snowball_mc_vectorized(_spot, _barrier, _coupon_rate, _T_periods, _T, _r, _sigma, _n_sims, _seed):
+        np.random.seed(_seed)
+        period_len = _T / _T_periods
+        Z = np.random.normal(0, 1, (_n_sims, _T_periods))
+        drift = (_r - 0.5 * _sigma**2) * period_len
+        vol = _sigma * np.sqrt(period_len)
+        log_returns = drift + vol * Z
+        paths = _spot * np.exp(np.cumsum(log_returns, axis=1))
+        outcomes = np.zeros(_n_sims)
+        not_called = np.ones(_n_sims, dtype=bool)
+        for t in range(_T_periods):
+            accumulated = _coupon_rate * (t + 1)
+            autocall_mask = not_called & (paths[:, t] >= _barrier)
+            outcomes[autocall_mask] = accumulated
+            not_called[autocall_mask] = False
+        still_alive = not_called
+        final = paths[:, -1]
+        loss_mask = still_alive & (final < _spot)
+        full_coupon_mask = still_alive & (final >= _spot)
+        outcomes[loss_mask] = final[loss_mask] / _spot - 1
+        outcomes[full_coupon_mask] = _coupon_rate * _T_periods
+        return outcomes * 100
 
-    outcomes = np.array(outcomes)
+    outcomes = _snowball_mc_vectorized(spot, barrier, coupon_rate, T_periods, T, r, sigma, 10_000, 42)
 
     fig_sb = go.Figure()
     fig_sb.add_trace(go.Histogram(
@@ -2228,91 +2250,110 @@ with tab4:
         )
 
     if barriers_input and coupons_input and periods_input:
-        mc_explorer_results = []
-        np.random.seed(123)
-        n_mc_exp = 10_000
+        run_explorer = st.button("▶ Run Explorer", key="run_snowball_explorer", type="primary")
 
-        with st.spinner(f"Running {len(barriers_input)*len(coupons_input)*len(periods_input)} snowball structures × {n_mc_exp:,} paths..."):
-            for b_pct in barriers_input:
-                for c_pct in coupons_input:
-                    for n_p in periods_input:
-                        b_level = spot * b_pct / 100
-                        c_rate  = c_pct / 100
-                        pl_len  = T / n_p
-                        outs = []
-                        for _ in range(n_mc_exp):
-                            path = [spot]
-                            for _ in range(n_p):
-                                z = np.random.normal()
-                                ns = path[-1] * np.exp((r - 0.5*sigma**2)*pl_len + sigma*np.sqrt(pl_len)*z)
-                                path.append(ns)
-                            pay = snowball_payoff(path[1:], spot, b_level, c_rate, n_p)
-                            outs.append(pay * 100)
-                        outs = np.array(outs)
-                        mc_explorer_results.append({
-                            'Barrier (%)':   b_pct,
-                            'Coupon (%/P)':  c_pct,
-                            'Periods':       n_p,
-                            'Mean Return':   f"{np.mean(outs):.1f}%",
-                            'P(Positive)':   f"{np.mean(outs > 0)*100:.0f}%",
-                            'Worst 5%':      f"{np.percentile(outs, 5):.1f}%",
-                            'Best 5%':       f"{np.percentile(outs, 95):.1f}%",
-                            'Sharpe-like':   f"{np.mean(outs)/max(np.std(outs),0.01):.2f}",
-                            'P(Autocall)':   f"{np.mean(outs >= c_pct)*100:.0f}%",
-                            '_mean_raw':     np.mean(outs),
+        @st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
+        def _run_snowball_explorer(_spot, _barriers, _coupons, _periods, _T, _r, _sigma, _n_mc, _seed):
+            np.random.seed(_seed)
+            results = []
+            for b_pct in _barriers:
+                for c_pct in _coupons:
+                    for n_p in _periods:
+                        b_level = _spot * b_pct / 100
+                        c_rate = c_pct / 100
+                        pl_len = _T / n_p
+                        Z = np.random.normal(0, 1, (_n_mc, n_p))
+                        drift = (_r - 0.5 * _sigma**2) * pl_len
+                        vol = _sigma * np.sqrt(pl_len)
+                        paths = _spot * np.exp(np.cumsum(drift + vol * Z, axis=1))
+                        outs = np.zeros(_n_mc)
+                        not_called = np.ones(_n_mc, dtype=bool)
+                        for t in range(n_p):
+                            accumulated = c_rate * (t + 1)
+                            autocall = not_called & (paths[:, t] >= b_level)
+                            outs[autocall] = accumulated
+                            not_called[autocall] = False
+                        still_alive = not_called
+                        final = paths[:, -1]
+                        loss_mask = still_alive & (final < _spot)
+                        full_mask = still_alive & (final >= _spot)
+                        outs[loss_mask] = final[loss_mask] / _spot - 1
+                        outs[full_mask] = c_rate * n_p
+                        outs *= 100
+                        results.append({
+                            'Barrier (%)': b_pct, 'Coupon (%/P)': c_pct, 'Periods': n_p,
+                            'Mean Return': f"{np.mean(outs):.1f}%",
+                            'P(Positive)': f"{np.mean(outs > 0)*100:.0f}%",
+                            'Worst 5%': f"{np.percentile(outs, 5):.1f}%",
+                            'Best 5%': f"{np.percentile(outs, 95):.1f}%",
+                            'Sharpe-like': f"{np.mean(outs)/max(np.std(outs),0.01):.2f}",
+                            'P(Autocall)': f"{np.mean(outs >= c_pct)*100:.0f}%",
+                            '_mean_raw': float(np.mean(outs)),
                         })
+            return results
 
-        mc_exp_df = pd.DataFrame(mc_explorer_results)
-
-        # Results table
-        mc_exp_df = mc_exp_df.sort_values('_mean_raw', ascending=False)
-        display_cols_mc = [c for c in mc_exp_df.columns if not c.startswith('_')]
-        st.dataframe(mc_exp_df[display_cols_mc],
-                      use_container_width=True, hide_index=True)
-
-        # Heatmap of mean returns: barrier vs coupon
-        if len(barriers_input) >= 2 and len(coupons_input) >= 2:
-            # Use first period setting for heatmap
-            p_hm = periods_input[0]
-            hm_data = mc_exp_df[mc_exp_df['Periods'] == p_hm]
-            if not hm_data.empty:
-                pivot = hm_data.pivot_table(
-                    values='_mean_raw', index='Barrier (%)', columns='Coupon (%/P)'
+        if run_explorer or st.session_state.get("_snowball_explorer_ran"):
+            if run_explorer:
+                st.session_state["_snowball_explorer_ran"] = True
+            with st.spinner(f"Running {len(barriers_input)*len(coupons_input)*len(periods_input)} structures × 10,000 paths..."):
+                mc_explorer_results = _run_snowball_explorer(
+                    spot, tuple(barriers_input), tuple(coupons_input), tuple(periods_input),
+                    T, r, sigma, 10_000, 123
                 )
-                fig_hm = go.Figure(data=go.Heatmap(
-                    z=pivot.values,
-                    x=[f"{c:.0f}%" for c in pivot.columns],
-                    y=[f"{b}%" for b in pivot.index],
-                    colorscale=[
-                        [0.0, '#ff4b6e'], [0.3, '#f0a500'],
-                        [0.5, '#1a2535'], [0.7, '#00d4ff'], [1.0, '#00e676']
-                    ],
-                    colorbar=dict(title='Mean Return %', tickfont=dict(color='#5a7a99')),
-                    hovertemplate='Barrier: %{y}<br>Coupon: %{x}<br>Mean: %{z:.1f}%<extra></extra>'
-                ))
-                fig_hm.update_layout(
-                    title=dict(text=f'Mean Return Heatmap ({p_hm} periods)', font=dict(size=11, color='#5a9abf')),
-                    plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-                    font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
-                    xaxis=dict(title='Coupon / Period'), yaxis=dict(title='Barrier'),
-                    height=320, margin=dict(t=40, b=40)
-                )
-                st.plotly_chart(fig_hm, use_container_width=True, key=_next_chart_key())
 
-        # Best structure highlight (df already sorted by _mean_raw desc)
-        best = mc_exp_df.iloc[0]
-        st.markdown(f'''
-        <div class="recommendation-box" style="border-left-color:#00e676">
-            <div style="font-family:Space Mono;font-size:14px;color:#00e676;margin-bottom:6px;">OPTIMAL SNOWBALL STRUCTURE</div>
-            <div style="font-size:12px;color:#8fb3d0;">
-                Barrier: <strong>{best["Barrier (%)"]:.0f}%</strong> ·
-                Coupon: <strong>{best["Coupon (%/P)"]:.0f}%/period</strong> ·
-                Periods: <strong>{best["Periods"]}</strong> ·
-                Mean Return: <strong>{best["Mean Return"]}</strong> ·
-                P(Positive): <strong>{best["P(Positive)"]}</strong>
+            mc_exp_df = pd.DataFrame(mc_explorer_results)
+
+            # Results table
+            mc_exp_df = mc_exp_df.sort_values('_mean_raw', ascending=False)
+            display_cols_mc = [c for c in mc_exp_df.columns if not c.startswith('_')]
+            st.dataframe(mc_exp_df[display_cols_mc],
+                          use_container_width=True, hide_index=True)
+
+            # Heatmap of mean returns: barrier vs coupon
+            if len(barriers_input) >= 2 and len(coupons_input) >= 2:
+                # Use first period setting for heatmap
+                p_hm = periods_input[0]
+                hm_data = mc_exp_df[mc_exp_df['Periods'] == p_hm]
+                if not hm_data.empty:
+                    pivot = hm_data.pivot_table(
+                        values='_mean_raw', index='Barrier (%)', columns='Coupon (%/P)'
+                    )
+                    fig_hm = go.Figure(data=go.Heatmap(
+                        z=pivot.values,
+                        x=[f"{c:.0f}%" for c in pivot.columns],
+                        y=[f"{b}%" for b in pivot.index],
+                        colorscale=[
+                            [0.0, '#ff4b6e'], [0.3, '#f0a500'],
+                            [0.5, '#1a2535'], [0.7, '#00d4ff'], [1.0, '#00e676']
+                        ],
+                        colorbar=dict(title='Mean Return %', tickfont=dict(color='#5a7a99')),
+                        hovertemplate='Barrier: %{y}<br>Coupon: %{x}<br>Mean: %{z:.1f}%<extra></extra>'
+                    ))
+                    fig_hm.update_layout(
+                        title=dict(text=f'Mean Return Heatmap ({p_hm} periods)', font=dict(size=11, color='#5a9abf')),
+                        plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
+                        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+                        xaxis=dict(title='Coupon / Period'), yaxis=dict(title='Barrier'),
+                        height=320, margin=dict(t=40, b=40)
+                    )
+                    st.plotly_chart(fig_hm, use_container_width=True, key=_next_chart_key())
+
+            # Best structure highlight (df already sorted by _mean_raw desc)
+            best = mc_exp_df.iloc[0]
+            st.markdown(f'''
+            <div class="recommendation-box" style="border-left-color:#00e676">
+                <div style="font-family:Space Mono;font-size:14px;color:#00e676;margin-bottom:6px;">OPTIMAL SNOWBALL STRUCTURE</div>
+                <div style="font-size:12px;color:#8fb3d0;">
+                    Barrier: <strong>{best["Barrier (%)"]:.0f}%</strong> ·
+                    Coupon: <strong>{best["Coupon (%/P)"]:.0f}%/period</strong> ·
+                    Periods: <strong>{best["Periods"]}</strong> ·
+                    Mean Return: <strong>{best["Mean Return"]}</strong> ·
+                    P(Positive): <strong>{best["P(Positive)"]}</strong>
+                </div>
             </div>
-        </div>
-        ''', unsafe_allow_html=True)
+            ''', unsafe_allow_html=True)
+        else:
+            st.info("Click **Run Explorer** to simulate snowball structures.")
     else:
         st.info("Select at least one barrier, coupon, and period to run the explorer.")
     
@@ -3134,6 +3175,7 @@ with tab7:
     r_ = cp_r
     v_ = cp_sigma
 
+    @st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
     def run_all_models(S, K, T, r, sigma, otype, lam, mu_j, sig_j, n_sims):
         results = {}
 
@@ -3169,43 +3211,38 @@ with tab7:
         }
 
         # 5. Binomial Tree (American-style capable)
-        def binomial_tree(S, K, T, r, sigma, otype, N=500):
-            dt   = T / N
-            u    = np.exp(sigma * np.sqrt(dt))
-            d    = 1 / u
-            p    = (np.exp(r * dt) - d) / (u - d)
-            disc = np.exp(-r * dt)
-            # Terminal payoffs
-            ST = S * (u ** np.arange(N, -1, -1)) * (d ** np.arange(0, N+1, 1))
-            if otype == 'call':
-                V = np.maximum(ST - K, 0)
-            else:
-                V = np.maximum(K - ST, 0)
-            # Backward induction
-            for i in range(N - 1, -1, -1):
-                V = disc * (p * V[:-1] + (1 - p) * V[1:])
-            return V[0]
+        dt   = T / 500
+        u    = np.exp(sigma * np.sqrt(dt))
+        d    = 1 / u
+        p    = (np.exp(r * dt) - d) / (u - d)
+        disc = np.exp(-r * dt)
+        ST = S * (u ** np.arange(500, -1, -1)) * (d ** np.arange(0, 501, 1))
+        if otype == 'call':
+            V = np.maximum(ST - K, 0)
+        else:
+            V = np.maximum(K - ST, 0)
+        for i in range(499, -1, -1):
+            V = disc * (p * V[:-1] + (1 - p) * V[1:])
 
         results['Binomial Tree (500 steps)'] = {
-            'price': binomial_tree(S, K, T, r, sigma, otype),
+            'price': float(V[0]),
             'greeks': compute_greeks(S, K, T, r, sigma, otype),
             'color': '#ff8a65', 'desc': 'CRR binomial tree, 500 steps. Handles early exercise (American options).'
         }
 
         # 6. Bachelier (Normal model — useful when S close to 0)
-        def bachelier(S, K, T, r, sigma_n, otype):
-            # sigma_n here = normal vol = sigma * S approximately
-            sigma_abs = sigma_n * S
-            if sigma_abs <= 0 or T <= 0:
-                return max(S-K, 0) if otype == 'call' else max(K-S, 0)
-            d = (S - K) / (sigma_abs * np.sqrt(T))
+        sigma_abs = sigma * S
+        if sigma_abs <= 0 or T <= 0:
+            bach_price = max(S-K, 0) if otype == 'call' else max(K-S, 0)
+        else:
+            d_bach = (S - K) / (sigma_abs * np.sqrt(T))
             if otype == 'call':
-                return np.exp(-r*T) * ((S-K)*norm.cdf(d) + sigma_abs*np.sqrt(T)*norm.pdf(d))
+                bach_price = np.exp(-r*T) * ((S-K)*norm.cdf(d_bach) + sigma_abs*np.sqrt(T)*norm.pdf(d_bach))
             else:
-                return np.exp(-r*T) * ((K-S)*norm.cdf(-d) + sigma_abs*np.sqrt(T)*norm.pdf(d))
+                bach_price = np.exp(-r*T) * ((K-S)*norm.cdf(-d_bach) + sigma_abs*np.sqrt(T)*norm.pdf(d_bach))
 
         results['Bachelier (Normal)'] = {
-            'price': bachelier(S, K, T, r, sigma, otype),
+            'price': float(bach_price),
             'greeks': compute_greeks(S, K, T, r, sigma, otype),
             'color': '#e040fb', 'desc': 'Normal model. Better when spot is near zero (micro-cap tokens). Allows negative prices.'
         }
@@ -4088,16 +4125,22 @@ with tab9:
     if xdc_hist_prices and len(xdc_hist_prices) > 30:
         xdc_log_rets_vs = np.log(np.array(xdc_hist_prices[1:]) / np.array(xdc_hist_prices[:-1]))
 
-        # Compute rolling HV for multiple windows
+        # Compute rolling HV for multiple windows (cached)
+        @st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
+        def _compute_rolling_hv(_log_rets_tuple, _windows):
+            log_rets_arr = np.array(_log_rets_tuple)
+            result = {}
+            for w in _windows:
+                if len(log_rets_arr) >= w:
+                    # Vectorized rolling std
+                    rolling = []
+                    for i in range(w, len(log_rets_arr)):
+                        rolling.append(float(np.std(log_rets_arr[i-w:i]) * np.sqrt(365) * 100))
+                    result[w] = rolling
+            return result
+
         windows = [7, 14, 30, 60, 90, 180]
-        hv_series = {}
-        for w in windows:
-            if len(xdc_log_rets_vs) >= w:
-                rolling_hv = []
-                for i in range(w, len(xdc_log_rets_vs)):
-                    window_rets = xdc_log_rets_vs[i-w:i]
-                    rolling_hv.append(np.std(window_rets) * np.sqrt(365) * 100)
-                hv_series[w] = rolling_hv
+        hv_series = _compute_rolling_hv(tuple(xdc_log_rets_vs.tolist()), tuple(windows))
 
         # Plot rolling HV
         hv_palette = ['#00d4ff', '#00e676', '#f0a500', '#b388ff', '#ff8a65', '#e040fb']
@@ -4173,17 +4216,23 @@ with tab9:
         unsafe_allow_html=True
     )
 
-    # Compute proxy across a range of moneynesses for the chosen tenor
-    mon_range    = np.arange(0.60, 1.61, 0.05)
-    xdc_proxy_ivs = []
-    btc_ref_ivs   = []
-    eth_ref_ivs   = []
+    # Compute proxy across a range of moneynesses for the chosen tenor (cached)
+    @st.cache_data(ttl=CACHE_TTL_DERIBIT, show_spinner=False)
+    def _compute_xdc_proxy_curve(_df_btc_hash, _df_eth_hash, _tenor, _df_btc, _df_eth):
+        mon_range = np.arange(0.60, 1.61, 0.05)
+        btc_ivs, eth_ivs, xdc_ivs = [], [], []
+        for mon in mon_range:
+            b_iv, e_iv, x_iv = estimate_xdc_iv(_df_btc, _df_eth, mon, _tenor)
+            btc_ivs.append(b_iv)
+            eth_ivs.append(e_iv)
+            xdc_ivs.append(x_iv)
+        return mon_range, btc_ivs, eth_ivs, xdc_ivs
 
-    for mon in mon_range:
-        b_iv, e_iv, x_iv = estimate_xdc_iv(df_btc, df_eth, mon, xdc_T_days_vs)
-        btc_ref_ivs.append(b_iv)
-        eth_ref_ivs.append(e_iv)
-        xdc_proxy_ivs.append(x_iv)
+    _btc_hash = hash(str(len(df_btc))) if df_btc is not None and len(df_btc) > 0 else 0
+    _eth_hash = hash(str(len(df_eth))) if df_eth is not None and len(df_eth) > 0 else 0
+    mon_range, btc_ref_ivs, eth_ref_ivs, xdc_proxy_ivs = _compute_xdc_proxy_curve(
+        _btc_hash, _eth_hash, xdc_T_days_vs, df_btc, df_eth
+    )
 
     fig_xdc_proxy = go.Figure()
     if any(v is not None for v in btc_ref_ivs):
@@ -4749,6 +4798,7 @@ def score_strategies(view, confidence, hv, pcr, T_days, spot, sigma, is_otc_ok=T
     return sorted(results, key=lambda x: -x[1])
 
 
+@st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
 def build_strategy_payoff(strat_name, strat_def, S, sigma, T, r, n_points=300):
     """
     Build payoff curve for a strategy at expiry.
