@@ -24,6 +24,7 @@ import json
 from datetime import datetime, timedelta
 import warnings
 import math
+import re
 warnings.filterwarnings('ignore')
 
 # Supabase backend (optional — loaded lazily to avoid SessionInfo errors)
@@ -43,11 +44,32 @@ def _is_supabase_available():
         return False
 
 
-def _db_get(cache_key, max_age_s=7200):
-    """Read from Supabase DB cache. Returns None if unavailable/stale."""
+# Manual-refresh mode: market data never expires on a timer. It is fetched
+# from the live APIs only on a cold start (empty DB) or when the user clicks
+# a Refresh button, which sets st.session_state["_force_live"] for one run.
+_NO_EXPIRY_S = 10 * 365 * 24 * 3600
+
+
+def _force_live():
+    try:
+        return bool(st.session_state.get("_force_live", False))
+    except Exception:
+        return False
+
+
+def _request_live_refresh():
+    """Clear every cache and make the next run pull fresh data from the APIs."""
+    st.cache_data.clear()
+    st.session_state["_force_live"] = True
+
+
+def _db_get(cache_key, max_age_s=None):
+    """Read from Supabase DB cache. Ignores age; bypassed after a Refresh click."""
+    if _force_live():
+        return None
     try:
         from supabase_config import db_cache_get
-        return db_cache_get(cache_key, max_age_s)
+        return db_cache_get(cache_key, _NO_EXPIRY_S)
     except Exception:
         return None
 
@@ -73,14 +95,34 @@ def _db_keys():
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  API KEYS
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-COINGECKO_API_KEY = "CG-V6cHxSdrovx4eoExmoUAEcsw"
-CMC_API_KEY       = "77e9e49f6c124981973dff95ec600d7e"
+# Keys come from Streamlit secrets or environment variables, never from code.
+import os as _os
+import html as _html
 
-# CoinGecko Demo-tier header (sent with every request)
-_CG_HEADERS = {
-    "accept": "application/json",
-    "x-cg-demo-api-key": COINGECKO_API_KEY,
-}
+
+def _secret(name):
+    val = _os.environ.get(name, "")
+    if not val:
+        try:
+            val = st.secrets.get(name, "")
+        except Exception:
+            val = ""
+    return (val or "").strip()
+
+
+COINGECKO_API_KEY = _secret("COINGECKO_API_KEY")
+CMC_API_KEY       = _secret("CMC_API_KEY")
+
+# CoinGecko: send the Demo-tier key only if one is configured; otherwise use
+# the keyless public endpoint (an invalid key makes CoinGecko reject the call).
+_CG_HEADERS = {"accept": "application/json"}
+if COINGECKO_API_KEY:
+    _CG_HEADERS["x-cg-demo-api-key"] = COINGECKO_API_KEY
+
+
+def esc(value):
+    """HTML-escape user-supplied text before it goes into unsafe_allow_html."""
+    return _html.escape(str(value), quote=True)
 
 # CoinMarketCap header
 _CMC_HEADERS = {
@@ -203,18 +245,18 @@ def _fetch_coin_market_data_live(coin_id):
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  THREE-TIER CACHE:  @st.cache_data → Supabase DB → Live API
 #
-#  Tier 1: @st.cache_data   — in-memory, sub-ms, auto-TTL
+#  Tier 1: @st.cache_data   — in-memory, sub-ms, no TTL (manual refresh)
 #  Tier 2: Supabase DB      — persistent, ~100ms, survives restarts
 #  Tier 3: Live API         — CoinGecko/CMC/Deribit, 1-8s
 #
 #  On first visit: Tier 1 miss → Tier 2 hit (instant) → done
 #  On cold start:  Tier 1 miss → Tier 2 miss → Tier 3 → store in DB
-#  Background cron refreshes Tier 2 every 2h so Tier 3 is rarely hit.
+#  Tier 3 is hit only on a cold start or when the user clicks Refresh.
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=None, show_spinner=False)
 def cached_coin_price(coin_id, ticker):
-    """Spot price: DB (60s freshness) → live API."""
+    """Spot price: in-memory → DB (any age) → live API; refreshes only on Refresh click."""
     db = _db_get(f"price:{coin_id}", max_age_s=60)
     if db is not None:
         return db
@@ -224,9 +266,9 @@ def cached_coin_price(coin_id, ticker):
     return result
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=None, show_spinner=False)
 def cached_coin_history(coin_id, ticker, days=90):
-    """Price history: DB (2h freshness) → live API."""
+    """Price history: in-memory → DB (any age) → live API; refreshes only on Refresh click."""
     db = _db_get(f"history:{coin_id}:{days}", max_age_s=7200)
     if db is not None:
         return db
@@ -236,9 +278,9 @@ def cached_coin_history(coin_id, ticker, days=90):
     return result
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=None, show_spinner=False)
 def cached_coin_market_data(coin_id):
-    """Market data: DB (2h freshness) → live API."""
+    """Market data: in-memory → DB (any age) → live API; refreshes only on Refresh click."""
     db = _db_get(f"market_data:{coin_id}", max_age_s=7200)
     if db is not None:
         return db
@@ -248,9 +290,9 @@ def cached_coin_market_data(coin_id):
     return result
 
 
-@st.cache_data(ttl=600, show_spinner=False)
+@st.cache_data(ttl=None, show_spinner=False)
 def cached_fear_greed(days=30):
-    """Fear & Greed: DB (2h freshness) → live API."""
+    """Fear & Greed: in-memory → DB (any age) → live API; refreshes only on Refresh click."""
     db = _db_get(f"fear_greed:{days}", max_age_s=7200)
     if db is not None:
         return db
@@ -260,9 +302,9 @@ def cached_fear_greed(days=30):
     return result
 
 
-@st.cache_data(ttl=900, show_spinner=False)
+@st.cache_data(ttl=None, show_spinner=False)
 def cached_deribit_index(currency):
-    """Deribit index: DB (1h) → live API."""
+    """Deribit index: in-memory → DB (any age) → live API; refreshes only on Refresh click."""
     db = _db_get(f"deribit_index:{currency}", max_age_s=3600)
     if db is not None:
         return db
@@ -276,9 +318,9 @@ def cached_deribit_index(currency):
         return None
 
 
-@st.cache_data(ttl=900, show_spinner=False)
+@st.cache_data(ttl=None, show_spinner=False)
 def cached_deribit_book(currency):
-    """Deribit book: DB (1h) → live API."""
+    """Deribit book: in-memory → DB (any age) → live API; refreshes only on Refresh click."""
     db = _db_get(f"deribit_book:{currency}", max_age_s=3600)
     if db is not None:
         return db
@@ -294,9 +336,9 @@ def cached_deribit_book(currency):
         return []
 
 
-@st.cache_data(ttl=900, show_spinner=False)
+@st.cache_data(ttl=None, show_spinner=False)
 def cached_deribit_dvol(currency, days=30):
-    """Deribit DVOL: DB (1h) → live API."""
+    """Deribit DVOL: in-memory → DB (any age) → live API; refreshes only on Refresh click."""
     db = _db_get(f"deribit_dvol:{currency}:{days}", max_age_s=3600)
     if db is not None:
         return db
@@ -349,7 +391,7 @@ def _api_health_check():
     return status
 
 
-@st.cache_data(ttl=120, show_spinner=False)
+@st.cache_data(ttl=None, show_spinner=False)
 def cached_api_health():
     return _api_health_check()
 
@@ -365,11 +407,12 @@ def cached_api_health():
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # Cache TTL constants (seconds)
-CACHE_TTL_SPOT        = 60       # Live price: 1 minute
-CACHE_TTL_HISTORY     = 300      # Price history: 5 minutes
-CACHE_TTL_MARKET_DATA = 300      # Market cap, volume: 5 minutes
-CACHE_TTL_FEAR_GREED  = 600      # Fear & Greed: 10 minutes
-CACHE_TTL_DERIBIT     = 120      # Vol surface: 2 minutes
+# Market data never expires on a timer: it refreshes only on a Refresh click.
+CACHE_TTL_SPOT        = _NO_EXPIRY_S
+CACHE_TTL_HISTORY     = _NO_EXPIRY_S
+CACHE_TTL_MARKET_DATA = _NO_EXPIRY_S
+CACHE_TTL_FEAR_GREED  = _NO_EXPIRY_S
+CACHE_TTL_DERIBIT     = _NO_EXPIRY_S
 CACHE_TTL_COMPUTATION = 600      # Heavy computations: 10 minutes
 
 
@@ -1500,7 +1543,7 @@ with st.sidebar:
     with _tb2:
         if st.button("🔄 Refresh Data", key="global_refresh", use_container_width=True):
             _cache_clear_all()
-            st.cache_data.clear()
+            _request_live_refresh()
             for k in list(st.session_state.keys()):
                 if k.startswith("vs_"):
                     del st.session_state[k]
@@ -1621,7 +1664,7 @@ with st.sidebar:
 
     if st.button("🗑️ Clear All Caches", key="clear_cache_btn"):
         _cache_clear_all()
-        st.cache_data.clear()
+        _request_live_refresh()
         st.rerun()
 
 
@@ -3404,7 +3447,7 @@ with tab8:
     q_col1, q_col2, q_col3, q_col4 = st.columns(4)
 
     with q_col1:
-        q_label       = st.text_input("Counterparty / Label", value=f"CP-{len(st.session_state.quotes)+1}", key='q_label')
+        q_label       = st.text_input("Counterparty / Label", value=f"CP-{len(st.session_state.quotes)+1}", key='q_label', max_chars=60)
         q_option_type = st.selectbox("Option Type", ["call", "put"], key='q_type')
         q_strike_mode = st.selectbox("Strike Input", ["Price ($)", "% of Spot"], key='q_smode')
         if q_strike_mode == "Price ($)":
@@ -3526,10 +3569,10 @@ with tab8:
             with c1:
                 st.markdown(f'''
                 <div class="metric-card" style="border-left-color:{type_color}">
-                    <div class="metric-label">QUOTE #{i+1} — {q["label"]}</div>
+                    <div class="metric-label">QUOTE #{i+1} — {esc(q["label"])}</div>
                     <div style="font-size:13px;color:{type_color};font-family:Space Mono;">{q["type"].upper()} @ ${q["strike"]:.6f}</div>
                     <div class="metric-sub">Expiry: {q["expiry"]} ({q["T_days"]}d) &nbsp;|&nbsp; Spot: ${q["spot"]:.6f}</div>
-                    <div class="metric-sub" style="margin-top:4px;color:#3d6080;font-size:10px;">{q["notes"][:60] if q["notes"] else ""}</div>
+                    <div class="metric-sub" style="margin-top:4px;color:#3d6080;font-size:10px;">{esc(q["notes"][:60]) if q["notes"] else ""}</div>
                 </div>
                 ''', unsafe_allow_html=True)
             with c2:
@@ -3694,7 +3737,7 @@ with tab8:
                 # Best quote = closest to our fair value
                 best_idx = int(np.argmin([abs(q['overcharge_pct']) for q in st.session_state.quotes]))
                 best_q   = st.session_state.quotes[best_idx]
-                st.markdown(ag_card("BEST QUOTE", best_q['label'],
+                st.markdown(ag_card("BEST QUOTE", esc(best_q['label']),
                     f"Overcharge: {best_q['overcharge_pct']:+.1f}%", '#00e676'), unsafe_allow_html=True)
 
             # Narrative verdict
@@ -3732,7 +3775,7 @@ with tab8:
             st.markdown(f'''
             <div class="recommendation-box" style="border-left-color:{oc_col};margin-top:16px;">
                 <div style="font-family:Space Mono;font-size:13px;color:{oc_col};margin-bottom:10px;">
-                    SINGLE QUOTE ANALYSIS — {q["label"]}
+                    SINGLE QUOTE ANALYSIS — {esc(q["label"])}
                 </div>
                 <div style="font-size:12px;color:#8fb3d0;line-height:2.0;">
                     Quoted premium: <strong style="color:#e8f4fd">${q["quoted_price"]:.6f}</strong>
@@ -3813,7 +3856,9 @@ with tab9:
 
     # All Deribit data now uses @st.cache_data — no manual session_state needed
     if refresh_btn:
-        st.cache_data.clear()
+        _cache_clear_all()
+        _request_live_refresh()
+        st.rerun()
 
     idx_price = cached_deribit_index(_deribit_asset)
     book_raw  = cached_deribit_book(_deribit_asset)
@@ -4881,7 +4926,7 @@ with tab10:
                 key="sl_token_lab"
             )
             if sl_token == "Custom":
-                sl_token = st.text_input("Ticker", value="XDC", key="sl_tok_custom").upper()
+                sl_token = re.sub(r"[^A-Z0-9]", "", st.text_input("Ticker", value="XDC", key="sl_tok_custom", max_chars=12).upper()) or "XDC"
 
             sl_view = st.select_slider(
                 "Market View",
@@ -5462,3 +5507,6 @@ with tab10:
             ''', unsafe_allow_html=True)
 
     _strategy_lab_fragment()
+
+# End of run: later reruns read cached data again until the next Refresh click.
+st.session_state["_force_live"] = False

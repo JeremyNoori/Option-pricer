@@ -30,13 +30,12 @@ from scipy.optimize import minimize
 from datetime import datetime, timezone, timedelta
 
 # ── API Keys ──────────────────────────────────────────────────────
-COINGECKO_API_KEY = "CG-V6cHxSdrovx4eoExmoUAEcsw"
-CMC_API_KEY       = "77e9e49f6c124981973dff95ec600d7e"
+COINGECKO_API_KEY = os.environ.get("COINGECKO_API_KEY", "").strip()
+CMC_API_KEY       = os.environ.get("CMC_API_KEY", "").strip()
 
-CG_HEADERS = {
-    "accept": "application/json",
-    "x-cg-demo-api-key": COINGECKO_API_KEY,
-}
+CG_HEADERS = {"accept": "application/json"}
+if COINGECKO_API_KEY:
+    CG_HEADERS["x-cg-demo-api-key"] = COINGECKO_API_KEY
 CMC_HEADERS = {
     "X-CMC_PRO_API_KEY": CMC_API_KEY,
     "Accept": "application/json",

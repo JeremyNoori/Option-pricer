@@ -2,8 +2,8 @@
 import os
 
 # ── API Keys ──────────────────────────────────────────────────────────
-COINGECKO_API_KEY = os.environ.get("COINGECKO_API_KEY", "CG-V6cHxSdrovx4eoExmoUAEcsw")
-CMC_API_KEY = os.environ.get("CMC_API_KEY", "77e9e49f6c124981973dff95ec600d7e")
+COINGECKO_API_KEY = os.environ.get("COINGECKO_API_KEY", "")
+CMC_API_KEY = os.environ.get("CMC_API_KEY", "")
 
 COINGECKO_BASE = "https://api.coingecko.com/api/v3"
 CMC_BASE = "https://pro-api.coinmarketcap.com/v1"

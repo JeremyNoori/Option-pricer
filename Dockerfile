@@ -11,4 +11,4 @@ EXPOSE 8501
 
 HEALTHCHECK CMD curl --fail http://localhost:8501/_stcore/health || exit 1
 
-ENTRYPOINT ["streamlit", "run", "appfinal.py", "--server.port=8501", "--server.headless=true", "--server.enableCORS=false"]
+ENTRYPOINT ["streamlit", "run", "appfinal.py", "--server.port=8501", "--server.headless=true"]
