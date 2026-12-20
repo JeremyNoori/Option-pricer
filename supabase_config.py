@@ -10,64 +10,9 @@ Provides:
 Setup:
   1. Create a Supabase project at https://supabase.com
   2. Set env vars or Streamlit secrets:  SUPABASE_URL, SUPABASE_KEY
-  3. Run the SQL below in the Supabase SQL editor
+  3. Run supabase/schema.sql in the Supabase SQL editor
 
-SQL MIGRATIONS:
---------------
-
--- Core market data cache (the big win — shared across all users)
-CREATE TABLE IF NOT EXISTS market_data_cache (
-    cache_key  TEXT PRIMARY KEY,
-    data       JSONB NOT NULL,
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-CREATE INDEX IF NOT EXISTS idx_mdc_updated ON market_data_cache(updated_at);
-
--- User / session tables (unchanged)
-CREATE TABLE IF NOT EXISTS saved_quotes (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    session_id TEXT NOT NULL,
-    label TEXT,
-    option_type TEXT,
-    strike FLOAT,
-    expiry TEXT,
-    spot FLOAT,
-    quoted_price FLOAT,
-    implied_vol FLOAT,
-    fair_value_avg FLOAT,
-    overcharge_pct FLOAT,
-    notes TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS vol_snapshots (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    token TEXT NOT NULL,
-    hv_7d FLOAT, hv_30d FLOAT, hv_90d FLOAT,
-    garch_current FLOAT, garch_forecast_30d FLOAT,
-    snapshot_date DATE DEFAULT CURRENT_DATE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS strategy_results (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    session_id TEXT NOT NULL,
-    token TEXT, view TEXT, conviction FLOAT,
-    top_strategy TEXT, top_score INT,
-    parameters JSONB DEFAULT '{}',
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- RLS
-ALTER TABLE market_data_cache ENABLE ROW LEVEL SECURITY;
-ALTER TABLE saved_quotes      ENABLE ROW LEVEL SECURITY;
-ALTER TABLE vol_snapshots     ENABLE ROW LEVEL SECURITY;
-ALTER TABLE strategy_results  ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Allow all" ON market_data_cache FOR ALL USING (true);
-CREATE POLICY "Allow all" ON saved_quotes      FOR ALL USING (true);
-CREATE POLICY "Allow all" ON vol_snapshots     FOR ALL USING (true);
-CREATE POLICY "Allow all" ON strategy_results  FOR ALL USING (true);
+SQL: see supabase/schema.sql (market_data_cache + locked-down RLS).
 """
 
 import os

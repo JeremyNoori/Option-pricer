@@ -37,7 +37,7 @@ Then configure nginx reverse proxy on your VPS to route emeris.co → localhost:
 ## Supabase Setup
 
 1. Create project at https://supabase.com
-2. Run the SQL migrations from `supabase_config.py` in the SQL Editor
+2. Run `supabase/schema.sql` in the SQL Editor
 3. Copy your project URL and anon key to your deployment secrets
 
 ## Domain Configuration (emeris.co)
