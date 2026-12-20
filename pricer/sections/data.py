@@ -38,10 +38,10 @@ def render(ctx):
         st.markdown(f'<div class="section-header">{category}</div>', unsafe_allow_html=True)
         for name, desc, url in items:
             st.markdown(f'''
-            <div style="background:#0d1117;border:1px solid #1a2535;border-radius:3px;padding:12px 16px;margin:6px 0;">
+            <div style="background:#121821;border:1px solid #1f2834;border-radius:8px;padding:12px 16px;margin:6px 0;">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;">
                     <div>
-                        <span style="font-family:Space Mono;font-size:13px;color:#00d4ff;">{name}</span>
+                        <span style="font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:13px;color:#00d4ff;">{name}</span>
                         <div style="font-size:11px;color:#8d9fb5;margin-top:4px;">{desc}</div>
                     </div>
                     <div style="font-size:10px;color:#7b8ea6;text-align:right;font-family:IBM Plex Mono;max-width:300px;word-break:break-all;">{url}</div>
@@ -51,7 +51,7 @@ def render(ctx):
 
     st.markdown('<div class="section-header" style="margin-top:24px;">OTC PRICING METHODOLOGY USED</div>', unsafe_allow_html=True)
     st.markdown("""
-    <div style="background:#0d1117;border:1px solid #1a2535;border-radius:3px;padding:16px 20px;font-size:12px;color:#8fb3d0;line-height:1.8;">
+    <div style="background:#121821;border:1px solid #1f2834;border-radius:8px;padding:16px 20px;font-size:12px;color:#8fb3d0;line-height:1.8;">
     <strong style="color:#00d4ff;">1. Black-Scholes</strong> — base case for liquid conditions. Analytical closed-form.<br>
     <strong style="color:#00d4ff;">2. Merton Jump-Diffusion</strong> — adds Poisson jumps to GBM. Essential for crypto's fat tails.<br>
     <strong style="color:#00d4ff;">3. Monte Carlo</strong> — simulation-based. Flexible for path-dependent payoffs (barriers, Asians).<br>

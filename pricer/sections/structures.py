@@ -38,9 +38,9 @@ def render(ctx):
 
     for rec in recs:
         st.markdown(f'''
-        <div class="recommendation-box" style="border-left-color:{rec["color"]}">
+        <div class="recommendation-box" style="border-top-color:{rec["color"]}">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <div style="font-family:Space Mono;font-size:15px;color:{rec["color"]}">{rec["name"]}</div>
+                <div style="font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:15px;color:{rec["color"]}">{rec["name"]}</div>
                 <div style="font-size:11px;color:#7b8ea6;">SCORE: <span style="color:{rec["color"]}">{rec["score"]}/100</span></div>
             </div>
             <div style="font-size:12px;color:#8fb3d0;margin-bottom:6px;">{rec["rationale"]}</div>
@@ -104,7 +104,7 @@ def render(ctx):
     fig_sb.add_vline(x=np.mean(outcomes), line_color='#00e676', annotation_text=f'Mean: {np.mean(outcomes):.1f}%')
     fig_sb.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
         xaxis=dict(gridcolor=_PLT_GRID, title='Return (%)'),
         yaxis=dict(gridcolor=_PLT_GRID, title='Frequency'),
         height=300, margin=dict(t=20, b=40)
@@ -222,7 +222,7 @@ def render(ctx):
                     fig_hm.update_layout(
                         title=dict(text=f'Mean Return Heatmap ({p_hm} periods)', font=dict(size=11, color='#6fb8dd')),
                         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-                        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+                        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
                         xaxis=dict(title='Coupon / Period'), yaxis=dict(title='Barrier'),
                         height=320, margin=dict(t=40, b=40)
                     )
@@ -231,8 +231,8 @@ def render(ctx):
             # Best structure highlight (df already sorted by _mean_raw desc)
             best = mc_exp_df.iloc[0]
             st.markdown(f'''
-            <div class="recommendation-box" style="border-left-color:#00e676">
-                <div style="font-family:Space Mono;font-size:14px;color:#00e676;margin-bottom:6px;">OPTIMAL SNOWBALL STRUCTURE</div>
+            <div class="recommendation-box" style="border-top-color:#00e676">
+                <div style="font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:14px;color:#00e676;margin-bottom:6px;">OPTIMAL SNOWBALL STRUCTURE</div>
                 <div style="font-size:12px;color:#8fb3d0;">
                     Barrier: <strong>{best["Barrier (%)"]:.0f}%</strong> ·
                     Coupon: <strong>{best["Coupon (%/P)"]:.0f}%/period</strong> ·
@@ -283,7 +283,7 @@ def render(ctx):
     
     fig_lad.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
         xaxis=dict(gridcolor=_PLT_GRID, title='Spot at Expiry'),
         yaxis=dict(gridcolor=_PLT_GRID, title='Return (%)'),
         legend=dict(bgcolor=_PLT_LEG),

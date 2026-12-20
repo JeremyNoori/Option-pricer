@@ -171,16 +171,16 @@ def render(ctx):
 
             with c1:
                 st.markdown(f'''
-                <div class="metric-card" style="border-left-color:{type_color}">
+                <div class="metric-card" style="border-top-color:{type_color}">
                     <div class="metric-label">QUOTE #{i+1} — {esc(q["label"])}</div>
-                    <div style="font-size:13px;color:{type_color};font-family:Space Mono;">{q["type"].upper()} @ ${q["strike"]:.6f}</div>
+                    <div style="font-size:13px;color:{type_color};font-family:IBM Plex Sans,sans-serif;font-weight:600;">{q["type"].upper()} @ ${q["strike"]:.6f}</div>
                     <div class="metric-sub">Expiry: {q["expiry"]} ({q["T_days"]}d) &nbsp;|&nbsp; Spot: ${q["spot"]:.6f}</div>
                     <div class="metric-sub" style="margin-top:4px;color:#7b8ea6;font-size:10px;">{esc(q["notes"][:60]) if q["notes"] else ""}</div>
                 </div>
                 ''', unsafe_allow_html=True)
             with c2:
                 st.markdown(f'''
-                <div class="metric-card" style="border-left-color:{overcharge_color}">
+                <div class="metric-card" style="border-top-color:{overcharge_color}">
                     <div class="metric-label">QUOTED PRICE</div>
                     <div class="metric-value" style="font-size:18px;">${q["quoted_price"]:.6f}</div>
                     <div class="metric-sub">${q["usd_premium"]:,.0f} USD notional</div>
@@ -188,7 +188,7 @@ def render(ctx):
                 ''', unsafe_allow_html=True)
             with c3:
                 st.markdown(f'''
-                <div class="metric-card" style="border-left-color:{iv_color}">
+                <div class="metric-card" style="border-top-color:{iv_color}">
                     <div class="metric-label">IMPLIED VOL (BACK-SOLVED)</div>
                     <div class="metric-value" style="font-size:18px;color:{iv_color};">{iv_str}</div>
                     <div class="metric-sub">Our vol at strike: {q["our_sigma"]:.1%} &nbsp;|&nbsp; 
@@ -197,7 +197,7 @@ def render(ctx):
                 ''', unsafe_allow_html=True)
             with c4:
                 st.markdown(f'''
-                <div class="metric-card" style="border-left-color:{overcharge_color}">
+                <div class="metric-card" style="border-top-color:{overcharge_color}">
                     <div class="metric-label">VS OUR FAIR VALUE (AVG)</div>
                     <div class="metric-value" style="font-size:18px;color:{overcharge_color};">{q["overcharge_pct"]:+.1f}%</div>
                     <div class="metric-sub">${q["overcharge_abs"]:+.6f} &nbsp;|&nbsp; Fair: ${q["fv_avg"]:.6f}</div>
@@ -276,7 +276,7 @@ def render(ctx):
 
             fig_iv.update_layout(
                 plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-                font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+                font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
                 barmode='group', height=320,
                 legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR),
                 margin=dict(t=40, b=60)
@@ -298,7 +298,7 @@ def render(ctx):
             fig_oc.add_hline(y=0, line_color='#7b8ea6', line_dash='dot')
             fig_oc.update_layout(
                 plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-                font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+                font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
                 xaxis=dict(gridcolor=_PLT_GRID),
                 yaxis=dict(gridcolor=_PLT_GRID, title='Overcharge vs Fair Value (%)'),
                 height=260, margin=dict(t=20, b=60),
@@ -312,7 +312,7 @@ def render(ctx):
 
             ag_cols = st.columns(5)
             def ag_card(label, value, sub, color='#00d4ff'):
-                return f'''<div class="metric-card" style="border-left-color:{color}">
+                return f'''<div class="metric-card" style="border-top-color:{color}">
                     <div class="metric-label">{label}</div>
                     <div class="metric-value" style="font-size:18px;color:{color};">{value}</div>
                     <div class="metric-sub">{sub}</div>
@@ -364,8 +364,8 @@ def render(ctx):
                 "Double-check your vol input — or this may be a favourable entry point."
             )
             st.markdown(f'''
-            <div class="recommendation-box" style="border-left-color:{verdict_color};margin-top:16px;">
-                <div style="font-family:Space Mono;font-size:13px;color:{verdict_color};margin-bottom:8px;">
+            <div class="recommendation-box" style="border-top-color:{verdict_color};margin-top:16px;">
+                <div style="font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:13px;color:{verdict_color};margin-bottom:8px;">
                     VERDICT
                 </div>
                 <div style="font-size:12px;color:#8fb3d0;line-height:1.8;">{verdict_text}</div>
@@ -381,8 +381,8 @@ def render(ctx):
             oc_col = '#ff4b6e' if q['overcharge_pct'] > 0 else '#00e676'
 
             st.markdown(f'''
-            <div class="recommendation-box" style="border-left-color:{oc_col};margin-top:16px;">
-                <div style="font-family:Space Mono;font-size:13px;color:{oc_col};margin-bottom:10px;">
+            <div class="recommendation-box" style="border-top-color:{oc_col};margin-top:16px;">
+                <div style="font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:13px;color:{oc_col};margin-bottom:10px;">
                     SINGLE QUOTE ANALYSIS — {esc(q["label"])}
                 </div>
                 <div style="font-size:12px;color:#8fb3d0;line-height:2.0;">
@@ -416,7 +416,7 @@ def render(ctx):
                                   annotation_font_color='#ff4b6e')
             fig_single.update_layout(
                 plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-                font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+                font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
                 xaxis=dict(gridcolor=_PLT_GRID),
                 yaxis=dict(gridcolor=_PLT_GRID, title='Price ($)'),
                 height=280, margin=dict(t=30, b=40), showlegend=False

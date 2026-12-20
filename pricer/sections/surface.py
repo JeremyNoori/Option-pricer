@@ -93,7 +93,7 @@ def render(ctx):
     for i, (asset, (px_val, col)) in enumerate(prices_map.items()):
         with price_cols[i]:
             st.markdown(f'''
-            <div class="metric-card" style="border-left-color:{col};padding:12px 16px;">
+            <div class="metric-card" style="border-top-color:{col};padding:12px 16px;">
                 <div class="metric-label">{asset} INDEX</div>
                 <div class="metric-value" style="font-size:20px;color:{col};">
                     {"${:,.2f}".format(px_val) if px_val else "N/A"}
@@ -143,7 +143,7 @@ def render(ctx):
     if dvol_btc or dvol_eth:
         fig_dvol.update_layout(
             plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-            font=dict(family="IBM Plex Mono", color=_PLT_TXT, size=10),
+            font=dict(family="IBM Plex Sans", color=_PLT_TXT, size=10),
             xaxis=dict(gridcolor=_PLT_GRID),
             yaxis=dict(gridcolor=_PLT_GRID, title="DVOL (%)"),
             legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR),
@@ -213,7 +213,7 @@ def render(ctx):
                 bgcolor="#0a0c10",
             ),
             paper_bgcolor=_PLT_BG,
-            font=dict(family="IBM Plex Mono", color=_PLT_TXT, size=10),
+            font=dict(family="IBM Plex Sans", color=_PLT_TXT, size=10),
             height=520,
             margin=dict(t=20, b=0, l=0, r=0)
         )
@@ -273,7 +273,7 @@ def render(ctx):
                           annotation_text="ATM", annotation_font_color="#ffffff")
     fig_smile2d.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family="IBM Plex Mono", color=_PLT_TXT, size=10),
+        font=dict(family="IBM Plex Sans", color=_PLT_TXT, size=10),
         xaxis=dict(gridcolor=_PLT_GRID, title="Moneyness (K/S)"),
         yaxis=dict(gridcolor=_PLT_GRID, title=f"{iv_col_choice} (%)"),
         legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR),
@@ -314,7 +314,7 @@ def render(ctx):
 
     fig_ts.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family="IBM Plex Mono", color=_PLT_TXT, size=10),
+        font=dict(family="IBM Plex Sans", color=_PLT_TXT, size=10),
         xaxis=dict(gridcolor=_PLT_GRID, title="Tenor (days)"),
         yaxis=dict(gridcolor=_PLT_GRID, title="ATM IV (%)"),
         legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR),
@@ -355,7 +355,7 @@ def render(ctx):
 
         fig_skew.update_layout(
             plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-            font=dict(family="IBM Plex Mono", color=_PLT_TXT, size=10),
+            font=dict(family="IBM Plex Sans", color=_PLT_TXT, size=10),
             height=280, showlegend=False, margin=dict(t=40, b=40)
         )
         for c in [1, 2]:
@@ -405,7 +405,7 @@ def render(ctx):
             ))
         fig_xdc_hv.update_layout(
             plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-            font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+            font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
             xaxis=dict(gridcolor=_PLT_GRID, title='Days (most recent right)'),
             yaxis=dict(gridcolor=_PLT_GRID, title='Annualised HV (%)'),
             legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR),
@@ -420,7 +420,7 @@ def render(ctx):
             if w in hv_series and len(hv_series[w]) > 0:
                 current_hv = hv_series[w][-1]
                 with hv_cards[i]:
-                    st.markdown(f'''<div class="metric-card" style="border-left-color:{hv_palette[i % len(hv_palette)]}">
+                    st.markdown(f'''<div class="metric-card" style="border-top-color:{hv_palette[i % len(hv_palette)]}">
                         <div class="metric-label">{w}D HV</div>
                         <div class="metric-value" style="font-size:18px;color:{hv_palette[i % len(hv_palette)]};">{current_hv:.1f}%</div>
                         <div class="metric-sub">Annualised</div>
@@ -448,7 +448,7 @@ def render(ctx):
             ))
         fig_xdc_ts.update_layout(
             plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-            font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+            font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
             xaxis=dict(gridcolor=_PLT_GRID, title='Tenor (days)'),
             yaxis=dict(gridcolor=_PLT_GRID, title='HV (%)'),
             height=260, margin=dict(t=10, b=40), showlegend=False
@@ -515,7 +515,7 @@ def render(ctx):
 
     fig_xdc_proxy.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family="IBM Plex Mono", color=_PLT_TXT, size=10),
+        font=dict(family="IBM Plex Sans", color=_PLT_TXT, size=10),
         xaxis=dict(gridcolor=_PLT_GRID, title="Moneyness (Strike / Spot)"),
         yaxis=dict(gridcolor=_PLT_GRID, title="Implied Vol (%)"),
         legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR),
@@ -529,7 +529,7 @@ def render(ctx):
     proxy_cols = st.columns(4)
     def vs_card(label, val, sub, color):
         v = f"{val:.1f}%" if val is not None else "N/A"
-        return f'''<div class="metric-card" style="border-left-color:{color}">
+        return f'''<div class="metric-card" style="border-top-color:{color}">
             <div class="metric-label">{label}</div>
             <div class="metric-value" style="font-size:20px;color:{color};">{v}</div>
             <div class="metric-sub">{sub}</div>
@@ -552,7 +552,7 @@ def render(ctx):
             T_proxy  = xdc_T_days_vs / 365
             call_proxy = black_scholes(spot, K_proxy, T_proxy, r, proxy_sigma_frac, "call")
             put_proxy  = black_scholes(spot, K_proxy, T_proxy, r, proxy_sigma_frac, "put")
-            st.markdown(f'''<div class="metric-card" style="border-left-color:#00e676">
+            st.markdown(f'''<div class="metric-card" style="border-top-color:#00e676">
                 <div class="metric-label">BS PRICE AT PRICING VOL</div>
                 <div style="font-size:13px;color:#00e676;margin-top:6px;">
                     Call: ${call_proxy:.6f} ({call_proxy/spot*100:.2f}% spot)<br>
@@ -578,9 +578,9 @@ def render(ctx):
 
     # ── METHODOLOGY NOTE ─────────────────────────────────────────────
     st.markdown('''
-    <div style="background:#0a0e14;border:1px solid #1a2535;border-radius:3px;
+    <div style="background:#121821;border:1px solid #1f2834;border-radius:8px;
                 padding:16px 20px;margin-top:20px;font-size:11px;color:#8d9fb5;line-height:1.9;">
-        <div style="color:#00d4ff;font-family:Space Mono;font-size:12px;margin-bottom:10px;">
+        <div style="color:#00d4ff;font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:12px;margin-bottom:10px;">
             DATA SOURCES & METHODOLOGY
         </div>
         <strong style="color:#f0a500;">Deribit API</strong> — Public endpoint, no API key required.

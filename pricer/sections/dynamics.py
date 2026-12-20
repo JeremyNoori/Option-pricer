@@ -107,9 +107,9 @@ def render(ctx):
     with banner_cols[0]:
         st.markdown(f'''
         <div style="background:linear-gradient(135deg,#0d1a14,#091008);border:1px solid #1a3020;
-                    border-left:4px solid {regime_color};border-radius:4px;padding:16px 22px;">
+                    border-left:4px solid {regime_color};border-radius:8px;padding:16px 22px;">
             <div style="font-size:10px;letter-spacing:3px;color:#7b8ea6;text-transform:uppercase;margin-bottom:4px;">Market Regime</div>
-            <div style="font-family:Space Mono;font-size:20px;color:{regime_color};margin-bottom:6px;">{regime}</div>
+            <div style="font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:20px;color:{regime_color};margin-bottom:6px;">{regime}</div>
             <div style="font-size:11px;color:#8d9fb5;line-height:1.9;">
                 Confidence: <span style="color:{regime_color}">{regime_conf:.0%}</span>
                 &nbsp;|&nbsp; HV(180d): <span style="color:#f0a500">{sigma_hist_dyn:.0%}</span>
@@ -128,10 +128,10 @@ def render(ctx):
         fg_display = fg_current if fg_current is not None else "N/A"
         fg_display_label = fg_label if fg_current is not None else "API Unavailable"
         st.markdown(f'''
-        <div style="background:#0d1117;border:1px solid {fg_color};border-radius:4px;
+        <div style="background:#121821;border:1px solid {fg_color};border-radius:8px;
                     padding:16px;text-align:center;height:100%;">
             <div style="font-size:10px;letter-spacing:2px;color:#7b8ea6;margin-bottom:8px;">FEAR & GREED</div>
-            <div style="font-family:Space Mono;font-size:36px;color:{fg_color};">{fg_display}</div>
+            <div style="font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:36px;color:{fg_color};">{fg_display}</div>
             <div style="font-size:11px;color:{fg_color};margin-top:4px;">{fg_display_label}</div>
             <div style="font-size:10px;color:#7b8ea6;margin-top:6px;">{fg_trend or "Source: alternative.me"}</div>
         </div>
@@ -163,7 +163,7 @@ def render(ctx):
                           annotation_text='Extreme Greed', annotation_font_size=9)
         fig_fg.update_layout(
             plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-            font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+            font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
             xaxis=dict(gridcolor=_PLT_GRID), yaxis=dict(gridcolor=_PLT_GRID, title='F&G Score', range=[0, 100]),
             height=200, margin=dict(t=10, b=30), showlegend=False,
             title=dict(text='Fear & Greed — 30 Day Trend', font=dict(size=10, color='#6fb8dd'))
@@ -196,7 +196,7 @@ def render(ctx):
 
     fig_garch.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
         height=280, showlegend=False, margin=dict(t=40, b=40)
     )
     for c in [1, 2]:
@@ -252,32 +252,32 @@ def render(ctx):
     conv_cols = st.columns(5)
     conv_c = conviction
     with conv_cols[0]:
-        st.markdown(f'''<div class="metric-card" style="border-left-color:{conviction["dir_color"]}">
+        st.markdown(f'''<div class="metric-card" style="border-top-color:{conviction["dir_color"]}">
             <div class="metric-label">DIRECTION</div>
             <div class="metric-value" style="font-size:20px;color:{conviction["dir_color"]};">{conviction["direction"]}</div>
             <div class="metric-sub">Conviction: {conviction["conviction"]:.0f}/100</div>
         </div>''', unsafe_allow_html=True)
     with conv_cols[1]:
-        st.markdown(f'''<div class="metric-card" style="border-left-color:#00e676">
+        st.markdown(f'''<div class="metric-card" style="border-top-color:#00e676">
             <div class="metric-label">BULL MODELS</div>
             <div class="metric-value" style="font-size:20px;color:#00e676;">{conviction["bull_models"]}/6</div>
             <div class="metric-sub">Median &gt; spot +5%</div>
         </div>''', unsafe_allow_html=True)
     with conv_cols[2]:
-        st.markdown(f'''<div class="metric-card" style="border-left-color:#ff4b6e">
+        st.markdown(f'''<div class="metric-card" style="border-top-color:#ff4b6e">
             <div class="metric-label">BEAR MODELS</div>
             <div class="metric-value" style="font-size:20px;color:#ff4b6e;">{conviction["bear_models"]}/6</div>
             <div class="metric-sub">Median &lt; spot -5%</div>
         </div>''', unsafe_allow_html=True)
     with conv_cols[3]:
-        st.markdown(f'''<div class="metric-card" style="border-left-color:#f0a500">
+        st.markdown(f'''<div class="metric-card" style="border-top-color:#f0a500">
             <div class="metric-label">MEDIAN SPREAD</div>
             <div class="metric-value" style="font-size:20px;color:#f0a500;">{conviction["median_spread_pct"]:.1f}%</div>
             <div class="metric-sub">Range of model medians</div>
         </div>''', unsafe_allow_html=True)
     with conv_cols[4]:
         fg_str = f"{fg_current:.0f} ({fg_label})" if fg_current else "N/A"
-        st.markdown(f'''<div class="metric-card" style="border-left-color:{fg_color}">
+        st.markdown(f'''<div class="metric-card" style="border-top-color:{fg_color}">
             <div class="metric-label">FEAR & GREED</div>
             <div class="metric-value" style="font-size:20px;color:{fg_color};">{fg_str}</div>
             <div class="metric-sub">{fg_trend or "alternative.me index"}</div>
@@ -296,7 +296,7 @@ def render(ctx):
     fig_conv.add_hline(y=0, line_color='#7b8ea6', line_dash='dot')
     fig_conv.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
         xaxis=dict(gridcolor=_PLT_GRID),
         yaxis=dict(gridcolor=_PLT_GRID, title='30d Median Return (%)'),
         height=260, margin=dict(t=30, b=60),
@@ -348,7 +348,7 @@ def render(ctx):
 
     fig_dist.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=11),
+        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=11),
         xaxis=dict(gridcolor=_PLT_GRID, title=f'{_tok_label} Price at Day 30 ($)',
                    tickformat='.5f', zeroline=False, showgrid=True,
                    gridwidth=1, minor=dict(gridcolor='rgba(58,90,120,0.15)', gridwidth=1)),
@@ -382,7 +382,7 @@ def render(ctx):
     ens_sc = scenarios['Ensemble (Blended)']
 
     def stat_card(label, value, sub, color='#00d4ff'):
-        return f'''<div class="metric-card" style="border-left-color:{color}">
+        return f'''<div class="metric-card" style="border-top-color:{color}">
             <div class="metric-label">{label}</div>
             <div class="metric-value" style="font-size:18px;">{value}</div>
             <div class="metric-sub">{sub}</div>
@@ -442,8 +442,8 @@ def render(ctx):
 
     _active_tok_fan = st.session_state.get("active_token_ticker", "XDC")
     _is_dark_fan    = st.session_state.get("dark_mode", True)
-    _bg_fan  = "#0d1117" if _is_dark_fan else "#ffffff"
-    _bg2_fan = "#0a0c10" if _is_dark_fan else "#f5f7fa"
+    _bg_fan  = "#10151d" if _is_dark_fan else "#ffffff"
+    _bg2_fan = "#0c1118" if _is_dark_fan else "#f5f7fa"
     _grid_fan = "#1a2535" if _is_dark_fan else "#e0e6ed"
     _txt_fan  = "#8d9fb5" if _is_dark_fan else "#444455"
 
@@ -518,7 +518,7 @@ def render(ctx):
 
     fig_fan.update_layout(
         plot_bgcolor=_bg_fan, paper_bgcolor=_bg_fan,
-        font=dict(family='IBM Plex Mono', color=_txt_fan, size=10),
+        font=dict(family='IBM Plex Sans', color=_txt_fan, size=10),
         xaxis=dict(gridcolor=_grid_fan, title='Days Forward'),
         yaxis=dict(gridcolor=_grid_fan, title=f'{_active_tok_fan} Price ($)', tickformat='.5f'),
         legend=dict(bgcolor=_bg_fan, bordercolor=_grid_fan),
@@ -566,7 +566,7 @@ def render(ctx):
 
     fig_cond.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
         xaxis=dict(gridcolor=_PLT_GRID, title='XDC Price at Day 30 ($)', tickformat='.5f'),
         yaxis=dict(gridcolor=_PLT_GRID, title='Probability Density'),
         legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR, font=dict(size=11)),
@@ -629,7 +629,7 @@ def render(ctx):
                       annotation_text='-30%', annotation_font_size=10, annotation_font_color='#ff4b6e')
     fig_ret.update_layout(
         barmode='overlay', plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=11),
+        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=11),
         xaxis=dict(gridcolor=_PLT_GRID, title='30-Day Return (%)', range=[-100, 250],
                    zeroline=False, showgrid=True, gridwidth=1,
                    minor=dict(gridcolor='rgba(58,90,120,0.15)', gridwidth=1)),
@@ -656,9 +656,9 @@ def render(ctx):
 
     # ── MODEL METHODOLOGY ──
     st.markdown(f'''
-    <div style="background:#0a0e14;border:1px solid #1a2535;border-radius:3px;padding:16px 20px;
+    <div style="background:#121821;border:1px solid #1f2834;border-radius:8px;padding:16px 20px;
                 margin-top:20px;font-size:11px;color:#8d9fb5;line-height:1.9;">
-    <div style="color:#00d4ff;font-family:Space Mono;font-size:12px;margin-bottom:10px;">
+    <div style="color:#00d4ff;font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:12px;margin-bottom:10px;">
         SIX-MODEL METHODOLOGY
     </div>
     <strong style="color:#6fb8dd;">① Historical GBM</strong> — GBM fitted to XDC's own 180d log-returns. Backward-looking baseline only.<br>

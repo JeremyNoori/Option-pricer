@@ -132,12 +132,12 @@ def render(ctx):
 
         st.markdown(f'''
         <div style="background:linear-gradient(135deg,#0d1a14,#091008);
-                    border:1px solid #1e2d40;border-left:5px solid {vc};
+                    border:1px solid #1f2834;border-left:5px solid {vc};
                     border-radius:5px;padding:16px 24px;margin:16px 0;
                     display:flex;justify-content:space-between;align-items:center;">
             <div>
                 <div style="font-size:10px;letter-spacing:3px;color:#7b8ea6;">CURRENT VIEW</div>
-                <div style="font-family:Space Mono;font-size:26px;color:{vc};margin-top:4px;">{sl_view.upper()}</div>
+                <div style="font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:26px;color:{vc};margin-top:4px;">{sl_view.upper()}</div>
                 <div style="font-size:11px;color:#8d9fb5;margin-top:6px;">
                     Token: <span style="color:#00d4ff;font-weight:bold;">{sl_token}</span>&nbsp;·&nbsp;
                     Conviction: <span style="color:{vc};font-weight:bold;">{sl_conf}%</span>&nbsp;·&nbsp;
@@ -214,7 +214,7 @@ def render(ctx):
                             annotation_font_size=9)
         fig_board.update_layout(
             plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-            font=dict(family="IBM Plex Mono", color=_PLT_TXT, size=10),
+            font=dict(family="IBM Plex Sans", color=_PLT_TXT, size=10),
             xaxis=dict(gridcolor=_PLT_GRID, range=[0, 120], title="Score / 100"),
             yaxis=dict(gridcolor=_PLT_GRID),
             height=max(280, len(top_results) * 40),
@@ -247,14 +247,14 @@ def render(ctx):
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;">
                     <div>
-                        <div style="font-family:Space Mono;font-size:24px;color:{top_color};">{top_name}</div>
+                        <div style="font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:24px;color:{top_color};">{top_name}</div>
                         <div style="font-size:11px;color:#8d9fb5;margin-top:4px;">
                             View: <span style="color:#f0a500">{top_def["view"]}</span> ·
                             Vol bias: <span style="color:#b388ff">{top_def["vol_bias"]}</span> ·
                             Complexity: <span style="color:#00d4ff">{"●" * top_def["complexity"]}{"○" * (5 - top_def["complexity"])}</span>
                         </div>
                     </div>
-                    <div style="font-family:Space Mono;font-size:48px;color:{top_color};line-height:1.0;">
+                    <div style="font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:48px;color:{top_color};line-height:1.0;">
                         {top_sc}<span style="font-size:16px;color:#7b8ea6;">/100</span>
                     </div>
                 </div>
@@ -262,14 +262,14 @@ def render(ctx):
                     {top_def["description"]}
                 </div>
                 <div style="margin-top:12px;font-size:11px;color:#8d9fb5;line-height:2.1;
-                            border-top:1px solid #1a2535;padding-top:10px;">
+                            border-top:1px solid #1f2834;padding-top:10px;">
                     <strong style="color:#7b8ea6;">Best conditions:</strong> {top_def["best_conditions"]}<br>
                     <strong style="color:#7b8ea6;">Key risks:</strong> {top_def["risks"]}<br>
                     <strong style="color:#7b8ea6;">Breakeven:</strong> <span style="color:#f0a500">{top_def["breakeven_note"]}</span><br>
                     <strong style="color:#7b8ea6;">Max profit:</strong> <span style="color:#00e676">{top_def["max_gain"]}</span> ·
                     <strong style="color:#7b8ea6;">Max loss:</strong> <span style="color:#ff4b6e">{top_def["max_loss"]}</span>
                 </div>
-                <div style="margin-top:12px;font-size:10px;color:#7b8ea6;border-top:1px solid #1a2535;padding-top:8px;">
+                <div style="margin-top:12px;font-size:10px;color:#7b8ea6;border-top:1px solid #1f2834;padding-top:8px;">
                     WHY NOW: &nbsp;{'&nbsp; · &nbsp;'.join(f'<span style="color:#6fb8dd">{rr}</span>' for rr in top_reasons[:4])}
                 </div>
                 <div style="margin-top:10px;font-size:10px;">
@@ -298,7 +298,7 @@ def render(ctx):
                                           line_dash="dot", opacity=0.5)
                 fig_top_pay.update_layout(
                     plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-                    font=dict(family="IBM Plex Mono", color=_PLT_TXT, size=9),
+                    font=dict(family="IBM Plex Sans", color=_PLT_TXT, size=9),
                     xaxis=dict(gridcolor=_PLT_GRID, title="Spot at Expiry ($)", tickformat=".5f"),
                     yaxis=dict(gridcolor=_PLT_GRID, title="P&L per unit ($)"),
                     height=320, showlegend=False,
@@ -309,7 +309,7 @@ def render(ctx):
                 # Net premium card
                 if legs_top:
                     st.markdown(f'''
-                    <div style="background:#0a0c10;border:1px solid #1a2535;border-radius:3px;padding:12px 16px;font-size:11px;">
+                    <div style="background:#121821;border:1px solid #1f2834;border-radius:8px;padding:12px 16px;font-size:11px;">
                         <div style="color:#7b8ea6;letter-spacing:2px;font-size:10px;margin-bottom:8px;">INDICATIVE COST</div>
                         {''.join(
                             f'<div style="color:#8d9fb5;">'
@@ -319,7 +319,7 @@ def render(ctx):
                             f'${lg["premium"]:.6f}</span></div>'
                             for lg in legs_top
                         )}
-                        <div style="border-top:1px solid #1a2535;margin-top:8px;padding-top:8px;">
+                        <div style="border-top:1px solid #1f2834;margin-top:8px;padding-top:8px;">
                             Net: <span style="color:{("#ff4b6e" if net_prem_top < 0 else "#00e676")};font-size:13px;">
                             {"−" if net_prem_top < 0 else "+"}'${abs(net_prem_top):.6f}</span>
                             <span style="color:#7b8ea6;"> per unit</span><br>
@@ -367,7 +367,7 @@ def render(ctx):
                     <div style="font-size:11px;line-height:1.9;">
                         {cat_badge}
                         <div style="font-size:12px;color:#8fb3d0;margin-top:10px;">{sdef["description"]}</div>
-                        <div style="margin-top:10px;border-top:1px solid #1a2535;padding-top:8px;">
+                        <div style="margin-top:10px;border-top:1px solid #1f2834;padding-top:8px;">
                             <div style="color:#7b8ea6;font-size:10px;letter-spacing:2px;margin-bottom:4px;">SCORING REASONS</div>
                             {reason_html}
                         </div>
@@ -435,7 +435,7 @@ def render(ctx):
                                            annotation_font_color="#ffffff")
                         fig_card.update_layout(
                             plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-                            font=dict(family="IBM Plex Mono", color=_PLT_TXT, size=9),
+                            font=dict(family="IBM Plex Sans", color=_PLT_TXT, size=9),
                             xaxis=dict(gridcolor=_PLT_GRID, tickformat=".5f"),
                             yaxis=dict(gridcolor=_PLT_GRID),
                             height=200, showlegend=False,
@@ -483,7 +483,7 @@ def render(ctx):
                          annotation_text="CURRENT SPOT", annotation_font_color="#ffffff")
         fig_ov.update_layout(
             plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-            font=dict(family="IBM Plex Mono", color=_PLT_TXT, size=10),
+            font=dict(family="IBM Plex Sans", color=_PLT_TXT, size=10),
             xaxis=dict(gridcolor=_PLT_GRID, title="Spot at Expiry ($)", tickformat=".5f"),
             yaxis=dict(gridcolor=_PLT_GRID, title="P&L per unit ($)"),
             legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR, font=dict(size=10)),
@@ -524,7 +524,7 @@ def render(ctx):
                 with mc_strat_cols[si]:
                     pnl_color = '#00e676' if mean_pnl > 0 else '#ff4b6e'
                     st.markdown(f'''
-                    <div class="metric-card" style="border-left-color:{pnl_color}">
+                    <div class="metric-card" style="border-top-color:{pnl_color}">
                         <div class="metric-label">#{si+1} {sname}</div>
                         <div class="metric-value" style="font-size:16px;color:{pnl_color};">E[P&L]: ${mean_pnl:.6f}</div>
                         <div class="metric-sub">
@@ -542,7 +542,7 @@ def render(ctx):
                     fig_mc_mini.add_vline(x=mean_pnl, line_color='#f0a500', line_dash='dash')
                     fig_mc_mini.update_layout(
                         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-                        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=9),
+                        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=9),
                         xaxis=dict(gridcolor=_PLT_GRID, title='P&L ($)'),
                         yaxis=dict(gridcolor=_PLT_GRID), showlegend=False,
                         height=180, margin=dict(t=5, b=30, l=10, r=10)

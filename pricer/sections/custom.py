@@ -155,7 +155,7 @@ def render(ctx):
     moneyness = (S / K - 1) * 100
     moneyness_label = "ITM" if moneyness > 0 else ("OTM" if moneyness < 0 else "ATM")
     st.markdown(f'''
-    <div style="background:#0d1117;border:1px solid #1e2d40;border-radius:4px;padding:12px 20px;
+    <div style="background:#121821;border:1px solid #1f2834;border-radius:8px;padding:12px 20px;
                 margin-bottom:18px;font-size:11px;color:#8d9fb5;display:flex;gap:40px;">
         <span>Spot: <strong style="color:#e8f4fd">${S:.6f}</strong></span>
         <span>Strike: <strong style="color:#e8f4fd">${K:.6f}</strong></span>
@@ -185,7 +185,7 @@ def render(ctx):
             usd_prem = p * cp_notional / S if S > 0 else 0
             se_str   = f"±${res[mname].get('std_err', 0):.6f}" if 'std_err' in res[mname] else ""
             col.markdown(f'''
-            <div class="metric-card {'call' if ot_key=='call' else 'put'}" style="border-left-color:{res[mname]["color"]}">
+            <div class="metric-card {'call' if ot_key=='call' else 'put'}" style="border-top-color:{res[mname]["color"]}">
                 <div class="metric-label" style="font-size:9px;">{mname.upper()}</div>
                 <div class="metric-value" style="font-size:18px;">${p:.6f}</div>
                 <div class="metric-sub">{pct_spot:.3f}% spot &nbsp;|&nbsp; ${usd_prem:,.0f} USD {se_str}</div>
@@ -210,7 +210,7 @@ def render(ctx):
             )
         fig_cp.update_layout(
             plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-            font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+            font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
             xaxis=dict(gridcolor=_PLT_GRID),
             yaxis=dict(gridcolor=_PLT_GRID, title='Price ($)'),
             height=280, margin=dict(t=20, b=60, l=20, r=20),
@@ -238,7 +238,7 @@ def render(ctx):
             for mname in model_names:
                 color = res[mname]['color']
                 desc  = res[mname]['desc']
-                st.markdown(f'<span style="color:{color};font-family:Space Mono;font-size:12px;">▸ {mname}</span><br>'
+                st.markdown(f'<span style="color:{color};font-family:IBM Plex Sans,sans-serif;font-weight:600;font-size:12px;">▸ {mname}</span><br>'
                             f'<span style="font-size:11px;color:#8d9fb5;">{desc}</span><br><br>', unsafe_allow_html=True)
 
     # ── Payoff diagram ───────────────────────────────────
@@ -264,7 +264,7 @@ def render(ctx):
     fig_cpay.add_vline(x=K, line_color='#f0a500', line_dash='dash', annotation_text='STRIKE')
     fig_cpay.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
         xaxis=dict(gridcolor=_PLT_GRID, title='Spot at Expiry ($)'),
         yaxis=dict(gridcolor=_PLT_GRID, title='P&L ($)'),
         legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR, font=dict(size=9)),

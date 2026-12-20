@@ -68,7 +68,7 @@ def render(ctx):
     
     fig_payoff.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
         xaxis=dict(gridcolor=_PLT_GRID, title='Spot at Expiry'),
         yaxis=dict(gridcolor=_PLT_GRID, title='P&L ($)'),
         xaxis2=dict(gridcolor=_PLT_GRID, title='Spot at Expiry'),

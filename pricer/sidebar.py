@@ -142,17 +142,15 @@ def render_sidebar():
 
         # Snowball params moved to Structures tab (tab4)
 
-        # ── CACHE STATUS ──────────────────────────────────────
-        st.markdown('<div class="section-header">CACHE STATUS</div>', unsafe_allow_html=True)
-        _ss_stats = cache_stats()
-        _ss_active = sum(1 for v in _ss_stats.values() if v['alive'])
-        _ss_total  = len(_ss_stats)
-        st.caption(f"Session entries: {_ss_active}/{_ss_total} | Streamlit @cache_data: active")
-
-        if st.button("🗑️ Clear All Caches", key="clear_cache_btn"):
-            _cache_clear_all()
-            _request_live_refresh()
-            st.rerun()
+        with st.expander("Data & cache"):
+            _ss_stats = cache_stats()
+            _ss_active = sum(1 for v in _ss_stats.values() if v['alive'])
+            st.caption(f"Session cache: {_ss_active}/{len(_ss_stats)} entries live. "
+                       "Market data only changes when you press Refresh.")
+            if st.button("Clear all caches", key="clear_cache_btn", use_container_width=True):
+                _cache_clear_all()
+                _request_live_refresh()
+                st.rerun()
 
     _l = locals()
     return {k: _l.get(k) for k in ['spot', 'sigma', 'T', 'T_days', 'r', 'hv', 'notional', 'model_choice', 'lam_j', 'mu_j', 'sig_j', 'use_jump', 'coin_id', 'token_ticker', 'vol_mode', 'iv_spread', 'price_hist', 'hv_30', 'hv_90', 'live_price', 'hv_ewma', 'smile_mode']}

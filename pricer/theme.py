@@ -172,7 +172,42 @@ def apply_theme():
     .health .up {{ color: var(--ok); border-color: rgba(34,211,138,.35); }}
     .health .down {{ color: var(--put); border-color: rgba(255,92,122,.35); }}
 
-    /* Tabs used inside sections */
+    /* ── Section text, callouts, vol panel ────────────── */
+.section-sub {{ font-size: 13px; color: var(--text-3); margin: -4px 0 12px 0; line-height: 1.5; }}
+.metric-card {{ min-height: 118px; }}
+.callout {{ border-radius: 8px; padding: 10px 14px; margin: 8px 0 12px 0; font-size: 13px; line-height: 1.5;
+            border: 1px solid var(--border); background: {_C['card_bg2']}; color: var(--text-2); }}
+.callout.warn {{ border-left: 3px solid var(--warn); }}
+.callout.ok   {{ border-left: 3px solid var(--ok); }}
+.callout.info {{ border-left: 3px solid var(--accent); }}
+.volpanel {{ background: {_C['chip_bg']}; border: 1px solid {_C['chip_bdr']}; border-radius: 8px;
+             padding: 8px 12px; margin: 6px 0 10px 0; }}
+.vrow {{ display:flex; justify-content:space-between; font-size:12.5px; color: var(--text-2); padding: 2px 0; }}
+.vrow span:last-child {{ font-family: var(--mono); color: var(--text); }}
+.vrow.used {{ border-top: 1px solid var(--border); margin-top: 4px; padding-top: 6px; font-weight: 600; }}
+.vrow.used span:last-child {{ color: var(--warn); }}
+
+/* ── Phones ─────────────────────────────────────────── */
+@media (max-width: 640px) {{
+    .block-container {{ padding: 3.2rem 0.9rem 2.5rem 0.9rem !important; }}
+    .topbar {{ padding-bottom: 10px; margin-bottom: 10px; gap: 10px; }}
+    .topbar-title {{ font-size: 18px; }}
+    .topbar-sub {{ display: none; }}
+    .chips {{ gap: 6px; }}
+    .chip {{ min-width: 0; padding: 4px 8px; flex: 1 1 28%; }}
+    .chip-k {{ font-size: 9px; letter-spacing: 1px; }}
+    .chip-v {{ font-size: 12.5px; }}
+    /* section bar: one swipeable row instead of three wrapped rows */
+    [data-testid="stButtonGroup"] > div {{ flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none;
+                                          -webkit-overflow-scrolling: touch; }}
+    [data-testid="stButtonGroup"] > div::-webkit-scrollbar {{ display: none; }}
+    [data-testid="stButtonGroup"] button {{ flex: 0 0 auto; }}
+    .metric-card {{ min-height: 0; padding: 12px 14px; margin: 4px 0; }}
+    .metric-value {{ font-size: 22px; }}
+    .section-header {{ margin: 18px 0 10px 0; }}
+}}
+
+/* Tabs used inside sections */
     .stTabs [data-baseweb="tab-list"] {{ background: transparent; border-bottom: 1px solid var(--border); gap: 4px; }}
     .stTabs [data-baseweb="tab"] {{ font-family: var(--sans); font-size: 13px; color: var(--text-3); }}
     .stTabs [aria-selected="true"] {{ color: var(--accent) !important; border-bottom: 2px solid var(--accent) !important; }}
@@ -183,11 +218,11 @@ def apply_theme():
     # ─────────────────────────────────────────────
     #  THEME HELPERS (used by all plotly charts)
     # ─────────────────────────────────────────────
-    _PLT_BG   = '#0d1117' if _dark else '#ffffff'
-    _PLT_BG2  = '#0a0c10' if _dark else '#f5f7fa'
-    _PLT_GRID = '#1a2535' if _dark else '#e0e8f0'
+    _PLT_BG   = '#10151d' if _dark else '#ffffff'
+    _PLT_BG2  = '#0c1118' if _dark else '#f5f7fa'
+    _PLT_GRID = '#1c2531' if _dark else '#e6ebf1'
     _PLT_TXT  = '#9fb0c3' if _dark else '#445566'
-    _PLT_LEG  = '#0d1117' if _dark else '#ffffff'
+    _PLT_LEG  = 'rgba(0,0,0,0)'
     _PLT_BDR  = '#1e2d40' if _dark else '#d0dae8'
 
     return {'_dark': _dark, '_C': _C, '_PLT_BG': _PLT_BG, '_PLT_BG2': _PLT_BG2, '_PLT_GRID': _PLT_GRID,

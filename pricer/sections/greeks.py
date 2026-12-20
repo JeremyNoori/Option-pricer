@@ -55,7 +55,7 @@ def render(ctx):
     
     fig_greeks.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
+        font=dict(family='IBM Plex Sans', color=_PLT_TXT, size=10),
         height=500, showlegend=False,
         margin=dict(t=40, b=20)
     )

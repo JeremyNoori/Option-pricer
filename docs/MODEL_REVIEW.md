@@ -21,7 +21,13 @@ Confidence levels: **high** = verified by test or arithmetic; **moderate** = rea
 
 ---
 
-## 2. Open issues — ranked by pricing impact
+## 2. Resolved since the first review (20 Dec 2026, second pass)
+- **A — default vol:** ATM vol now defaults to 30-day realised + an explicit liquidity premium; a panel shows realised 30d/90d/EWMA vs the vol used and warns at >15 vol pts gap.
+- **B — flat vol:** strikes are priced on a smile: ATM × Deribit smile shape at the matched tenor (`pricer/smile.py`, 11 tests).
+- **C — XDC proxy:** the 1.5× multiplier and extra wing factor are gone; the Vol Surface curve is the same smile used for pricing.
+- **E — quote fair value:** each quote is compared with our vol at its own strike/tenor; fair value is BS at that vol, other models shown as a range; sidebar jump parameters are used.
+
+## 3. Open issues — ranked by pricing impact
 
 ### A. Default volatility is far above realised (high impact, high confidence)
 Default vol source is **Manual 80 % + 10 % spread = 90 %**. Market Dynamics shows XDC 180-day HV ≈ 50 %, GARCH ≈ 53 %.
@@ -69,8 +75,8 @@ DCD rationale says "common in Islamic finance structures". Conventional DCDs pay
 
 ---
 
-## 3. Suggested order
-1. A (default vol) — one-line change, biggest pricing error.
-2. B + C together (smile-aware vol surface) — biggest model upgrade.
-3. E (quote check in vol points) — makes counterparty negotiation sharper.
-4. D, F, G — correctness polish.
+## 4. Suggested order
+1. ~~A, B, C, E~~ — done.
+2. D (staking/borrow yield) — material for long tenors.
+3. F (model-consistent Greeks), G (label probability measures).
+4. ATM term structure: ATM vol is currently flat across tenors; scale by the listed ATM term structure.

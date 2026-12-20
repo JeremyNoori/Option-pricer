@@ -24,7 +24,7 @@ st.set_page_config(
     page_title="OTC Options Pricer",
     page_icon="⬡",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 _APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -36,7 +36,7 @@ from pricer.sections import (custom, data, dynamics, greeks, lab, matrix,  # noq
                              payoff, reverse, structures, surface)
 from pricer.sidebar import render_sidebar  # noqa: E402
 from pricer.theme import apply_theme, reset_chart_keys  # noqa: E402
-from pricer.ui import render_topbar  # noqa: E402
+from pricer.ui import register_plot_template, render_topbar  # noqa: E402
 
 # Section registry: key -> (label, module). Only the selected section runs, so a
 # click or a slider move recomputes one view instead of all ten.
@@ -55,6 +55,7 @@ SECTIONS = {
 
 reset_chart_keys()
 ctx = dict(apply_theme())
+register_plot_template(ctx["_dark"])
 ctx.update(render_sidebar())
 render_topbar(ctx)
 ctx.update(build_strike_grid(ctx))
