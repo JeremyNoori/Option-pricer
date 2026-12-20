@@ -413,7 +413,7 @@ CACHE_TTL_HISTORY     = _NO_EXPIRY_S
 CACHE_TTL_MARKET_DATA = _NO_EXPIRY_S
 CACHE_TTL_FEAR_GREED  = _NO_EXPIRY_S
 CACHE_TTL_DERIBIT     = _NO_EXPIRY_S
-CACHE_TTL_COMPUTATION = 600      # Heavy computations: 10 minutes
+CACHE_TTL_COMPUTATION = _NO_EXPIRY_S   # deterministic given inputs; no need to expire
 
 
 def _cache_get(key):
@@ -482,177 +482,151 @@ def _next_chart_key():
 # ── Dynamic theme CSS ────────────────────────────────────────────
 _dark = st.session_state.get('dark_mode', True)
 
-# Colour palette
+# Colour palette — refined dark terminal (light kept as an alternative)
 _C = {
-    'app_bg':     '#0a0c10' if _dark else '#f0f4f8',
-    'card_bg':    '#0d1117' if _dark else '#ffffff',
-    'card_bg2':   '#111520' if _dark else '#f8fafc',
-    'sidebar_bg': '#070910' if _dark else '#e8eef5',
-    'border':     '#1e2d40' if _dark else '#d0dae8',
-    'border2':    '#1a2535' if _dark else '#c8d4e0',
-    'text_pri':   '#c8d6e5' if _dark else '#1a2535',
-    'text_sec':   '#5a7a99' if _dark else '#4a6480',
-    'text_dim':   '#3d6080' if _dark else '#7a9ab8',
+    'app_bg':     '#0a0d13' if _dark else '#f4f6f9',
+    'card_bg':    '#10151d' if _dark else '#ffffff',
+    'card_bg2':   '#121821' if _dark else '#ffffff',
+    'sidebar_bg': '#080b10' if _dark else '#eceff4',
+    'border':     '#1f2834' if _dark else '#d6dde6',
+    'border2':    '#18202b' if _dark else '#e2e7ee',
+    'text_pri':   '#d9e2ec' if _dark else '#18212c',
+    'text_sec':   '#9fb0c3' if _dark else '#4b5b6d',
+    'text_dim':   '#7b8ea6' if _dark else '#6b7a8c',
     'accent':     '#00d4ff',
-    'tab_bg':     '#0d1117' if _dark else '#e8eef5',
-    'chip_bg':    '#111a26' if _dark else '#e0eaf5',
-    'chip_bdr':   '#1e3a55' if _dark else '#b8cce0',
-    'rec_bg':     'linear-gradient(135deg,#0d1f10,#0a1a0d)' if _dark else 'linear-gradient(135deg,#e8f5ea,#f0faf0)',
-    'rec_bdr':    '#1a4020' if _dark else '#90c8a0',
-    'warn_bg':    'linear-gradient(135deg,#1f1500,#1a1000)' if _dark else 'linear-gradient(135deg,#fff8e8,#fffaf0)',
-    'warn_bdr':   '#402a00' if _dark else '#e0c060',
-    'btn_bg':     'linear-gradient(135deg,#003d5c,#00263d)' if _dark else 'linear-gradient(135deg,#dceef8,#c8e0f0)',
-    'btn_bdr':    '#005580' if _dark else '#7ab8d8',
-    'val_color':  '#e8f4fd' if _dark else '#0a1a2e',
-    'sec_hdr':    '#3d6080' if _dark else '#3d6080',
+    'tab_bg':     '#0e131a' if _dark else '#e9edf2',
+    'chip_bg':    '#131b26' if _dark else '#eef2f7',
+    'chip_bdr':   '#223042' if _dark else '#cfd8e3',
+    'rec_bg':     '#0f1a14' if _dark else '#f1f8f3',
+    'rec_bdr':    '#1d3a28' if _dark else '#b9dcc5',
+    'warn_bg':    '#1a1508' if _dark else '#fdf8ec',
+    'warn_bdr':   '#3d3010' if _dark else '#ead9a6',
+    'btn_bg':     '#0f1b26' if _dark else '#e6f4fa',
+    'btn_bdr':    '#1f3a4d' if _dark else '#a9d4e6',
+    'val_color':  '#f2f6fa' if _dark else '#0b1520',
+    'sec_hdr':    '#8fa3b8' if _dark else '#516173',
 }
 
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&family=Space+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Mono:wght@700&display=swap');
 
-html, body, [class*="css"] {{
-    font-family: 'IBM Plex Mono', monospace;
-    background-color: {_C['app_bg']};
-    color: {_C['text_pri']};
+:root {{
+    --bg: {_C['app_bg']}; --surface: {_C['card_bg']}; --border: {_C['border']};
+    --text: {_C['text_pri']}; --text-2: {_C['text_sec']}; --text-3: {_C['text_dim']};
+    --accent: #00d4ff; --call: #00d4ff; --put: #ff5c7a; --warn: #f0a500; --ok: #22d38a;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
 }}
 
-.stApp {{ background-color: {_C['app_bg']}; }}
+html, body, .stApp, [class*="css"] {{
+    font-family: var(--sans);
+    background-color: var(--bg);
+    color: var(--text);
+}}
+.stApp {{ background: var(--bg); }}
 
-h1, h2, h3 {{
-    font-family: 'Space Mono', monospace;
-    letter-spacing: -0.5px;
-    color: {_C['text_pri']};
+/* Chrome: hide Streamlit's deploy toolbar, tighten the page frame */
+header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
+[data-testid="stToolbar"], [data-testid="stDecoration"], footer {{ display: none !important; }}
+.block-container {{ padding-top: 1.6rem !important; padding-bottom: 3rem; max-width: 1480px; }}
+
+h1, h2, h3 {{ font-family: var(--sans); font-weight: 600; letter-spacing: -0.2px; color: var(--text); }}
+
+/* Numbers everywhere use tabular mono figures */
+.metric-value, .greek-val, [data-testid="stMetricValue"], [data-testid="stDataFrame"] {{
+    font-family: var(--mono); font-variant-numeric: tabular-nums;
 }}
 
+/* ── Top bar ───────────────────────────────────────── */
+.topbar {{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px;
+          flex-wrap:wrap; padding: 4px 0 14px 0; border-bottom: 1px solid var(--border); margin-bottom: 14px; }}
+.topbar-title {{ font-family: var(--sans); font-size: 21px; font-weight: 600; color: var(--text); letter-spacing:-0.3px; }}
+.topbar-title .tkr {{ color: var(--accent); font-family: var(--mono); font-weight: 600; }}
+.topbar-sub {{ font-size: 12px; color: var(--text-3); margin-top: 2px; }}
+.chips {{ display:flex; gap:8px; flex-wrap:wrap; }}
+.chip {{ background:{_C['chip_bg']}; border:1px solid {_C['chip_bdr']}; border-radius:6px;
+         padding:6px 10px; min-width:84px; }}
+.chip-k {{ font-size:10px; letter-spacing:1.2px; text-transform:uppercase; color: var(--text-3); }}
+.chip-v {{ font-family: var(--mono); font-size:14px; font-weight:600; color: var(--text); }}
+
+/* ── Section navigation (segmented control) ───────── */
+[data-testid="stButtonGroup"] {{ margin-bottom: 6px; }}
+[data-testid="stButtonGroup"] button {{
+    font-family: var(--sans) !important; font-size: 13px !important; font-weight: 500; white-space: nowrap;
+    background: transparent !important; color: var(--text-2) !important;
+    border: 1px solid var(--border) !important; padding: 4px 14px !important; min-height: 34px;
+}}
+[data-testid="stButtonGroup"] button:hover {{ color: var(--text) !important; border-color: #2e4a60 !important; }}
+[data-testid="stButtonGroup"] button[kind="segmented_controlActive"],
+[data-testid="stButtonGroup"] button[aria-checked="true"] {{
+    background: rgba(0,212,255,0.10) !important; color: var(--accent) !important;
+    border-color: rgba(0,212,255,0.55) !important;
+}}
+
+/* ── Cards ─────────────────────────────────────────── */
 .metric-card {{
     background: {_C['card_bg2']};
-    border: 1px solid {_C['border']};
-    border-left: 3px solid #00d4ff;
-    border-radius: 4px;
-    padding: 16px 20px;
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px 18px;
     margin: 6px 0;
 }}
-
-.metric-card.put {{ border-left-color: #ff4b6e; }}
-.metric-card.call {{ border-left-color: #00d4ff; }}
-.metric-card.neutral {{ border-left-color: #f0a500; }}
-
-.metric-label {{
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: {_C['text_sec']};
-    margin-bottom: 4px;
-}}
-
-.metric-value {{
-    font-size: 26px;
-    font-weight: 700;
-    color: {_C['val_color']};
-    font-family: 'Space Mono', monospace;
-}}
-
-.metric-sub {{
-    font-size: 11px;
-    color: {_C['text_dim']};
-    margin-top: 4px;
-}}
+.metric-card.put {{ border-top-color: var(--put); }}
+.metric-card.call {{ border-top-color: var(--call); }}
+.metric-card.neutral {{ border-top-color: var(--warn); }}
+.metric-label {{ font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.4px;
+                 color: var(--text-2); margin-bottom: 6px; }}
+.metric-value {{ font-size: 26px; font-weight: 600; color: {_C['val_color']}; line-height: 1.15; }}
+.metric-sub {{ font-size: 12px; color: var(--text-3); margin-top: 6px; line-height: 1.5; }}
 
 .greek-row {{ display: flex; gap: 8px; margin: 8px 0; }}
-
-.greek-chip {{
-    background: {_C['chip_bg']};
-    border: 1px solid {_C['chip_bdr']};
-    border-radius: 3px;
-    padding: 6px 12px;
-    font-size: 12px;
-    flex: 1;
-    text-align: center;
-}}
-
-.greek-name {{ color: {_C['text_sec']}; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }}
-.greek-val  {{ color: #00d4ff; font-size: 15px; font-weight: 600; }}
-
-.stSelectbox > div, .stNumberInput > div, .stSlider {{
-    font-family: 'IBM Plex Mono', monospace !important;
-}}
+.greek-chip {{ background: {_C['chip_bg']}; border: 1px solid {_C['chip_bdr']}; border-radius: 6px;
+               padding: 8px 12px; font-size: 12px; flex: 1; text-align: center; }}
+.greek-name {{ color: var(--text-3); font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; }}
+.greek-val  {{ color: var(--accent); font-size: 15px; font-weight: 600; }}
 
 .section-header {{
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    color: {_C['sec_hdr']};
-    border-bottom: 1px solid {_C['border2']};
-    padding-bottom: 8px;
-    margin: 20px 0 12px 0;
+    font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 1.6px;
+    text-transform: uppercase; color: {_C['sec_hdr']};
+    border-bottom: 1px solid {_C['border2']}; padding-bottom: 8px; margin: 26px 0 12px 0;
 }}
+.source-chip {{ display:inline-block; background:{_C['chip_bg']}; border:1px solid {_C['chip_bdr']};
+                border-radius:4px; padding:3px 10px; font-size:11px; color:#6fb8dd; margin:3px; }}
+.recommendation-box {{ background:{_C['rec_bg']}; border:1px solid {_C['rec_bdr']}; border-left:3px solid var(--ok);
+                       border-radius:8px; padding:16px 20px; margin:10px 0; }}
+.warning-box {{ background:{_C['warn_bg']}; border:1px solid {_C['warn_bdr']}; border-left:3px solid var(--warn);
+                border-radius:8px; padding:14px 20px; margin:10px 0; font-size:13px;
+                color: {'#d9b867' if _dark else '#7a5a10'}; }}
 
-.source-chip {{
-    display: inline-block;
-    background: {_C['chip_bg']};
-    border: 1px solid {_C['chip_bdr']};
-    border-radius: 2px;
-    padding: 3px 10px;
-    font-size: 10px;
-    color: #5a9abf;
-    margin: 3px 3px;
-    letter-spacing: 1px;
-}}
-
-.recommendation-box {{
-    background: {_C['rec_bg']};
-    border: 1px solid {_C['rec_bdr']};
-    border-left: 3px solid #00e676;
-    border-radius: 4px;
-    padding: 16px 20px;
-    margin: 10px 0;
-}}
-
-.warning-box {{
-    background: {_C['warn_bg']};
-    border: 1px solid {_C['warn_bdr']};
-    border-left: 3px solid #f0a500;
-    border-radius: 4px;
-    padding: 14px 20px;
-    margin: 10px 0;
-    font-size: 12px;
-    color: {'#c8a050' if _dark else '#806020'};
-}}
-
+/* ── Widgets ───────────────────────────────────────── */
 .stButton > button {{
-    background: {_C['btn_bg']};
-    color: #00d4ff;
-    border: 1px solid {_C['btn_bdr']};
-    border-radius: 3px;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 12px;
-    letter-spacing: 1px;
-    padding: 8px 20px;
-    transition: all 0.2s;
+    background: {_C['btn_bg']}; color: var(--accent); border: 1px solid {_C['btn_bdr']};
+    border-radius: 6px; font-family: var(--sans); font-size: 13px; font-weight: 500;
+    padding: 6px 14px; white-space: nowrap; transition: border-color .15s, background .15s;
 }}
+.stButton > button:hover {{ border-color: var(--accent); color: var(--accent); }}
+.stButton > button p {{ white-space: nowrap; }}
+[data-testid="stWidgetLabel"] p {{ font-size: 13px; color: var(--text-2); }}
+input, textarea, [data-baseweb="select"] div {{ font-family: var(--mono) !important; }}
+[data-testid="stDataFrame"] {{ border: 1px solid var(--border); border-radius: 8px; }}
 
-.stSidebar {{ background-color: {_C['sidebar_bg']} !important; }}
-.stSidebar > div {{ background-color: {_C['sidebar_bg']} !important; }}
-div[data-testid="stSidebarContent"] {{ background-color: {_C['sidebar_bg']}; }}
+/* ── Sidebar ───────────────────────────────────────── */
+section[data-testid="stSidebar"], div[data-testid="stSidebarContent"] {{ background-color: {_C['sidebar_bg']} !important; }}
+section[data-testid="stSidebar"] {{ border-right: 1px solid var(--border); }}
+section[data-testid="stSidebar"] .block-container {{ padding-top: 1rem !important; }}
+.brand {{ font-family: 'Space Mono', monospace; font-size: 17px; font-weight: 700; color: var(--accent);
+          letter-spacing: 2px; padding: 2px 0 10px 0; }}
+.health {{ display:flex; flex-wrap:wrap; gap:6px; margin: 8px 0 4px 0; }}
+.health span {{ font-size: 11px; border-radius: 999px; padding: 2px 8px; border: 1px solid var(--border); }}
+.health .up {{ color: var(--ok); border-color: rgba(34,211,138,.35); }}
+.health .down {{ color: var(--put); border-color: rgba(255,92,122,.35); }}
 
-.stTabs [data-baseweb="tab-list"] {{
-    background-color: {_C['tab_bg']};
-    border-bottom: 1px solid {_C['border']};
-}}
-.stTabs [data-baseweb="tab"] {{
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 1px;
-    color: {_C['text_dim']};
-}}
-.stTabs [aria-selected="true"] {{
-    color: #00d4ff !important;
-    border-bottom: 2px solid #00d4ff !important;
-}}
-
-footer {{ display: none; }}
+/* Tabs used inside sections */
+.stTabs [data-baseweb="tab-list"] {{ background: transparent; border-bottom: 1px solid var(--border); gap: 4px; }}
+.stTabs [data-baseweb="tab"] {{ font-family: var(--sans); font-size: 13px; color: var(--text-3); }}
+.stTabs [aria-selected="true"] {{ color: var(--accent) !important; border-bottom: 2px solid var(--accent) !important; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -663,7 +637,7 @@ footer {{ display: none; }}
 _PLT_BG   = '#0d1117' if _dark else '#ffffff'
 _PLT_BG2  = '#0a0c10' if _dark else '#f5f7fa'
 _PLT_GRID = '#1a2535' if _dark else '#e0e8f0'
-_PLT_TXT  = '#5a7a99' if _dark else '#445566'
+_PLT_TXT  = '#9fb0c3' if _dark else '#445566'
 _PLT_LEG  = '#0d1117' if _dark else '#ffffff'
 _PLT_BDR  = '#1e2d40' if _dark else '#d0dae8'
 
@@ -671,134 +645,14 @@ _PLT_BDR  = '#1e2d40' if _dark else '#d0dae8'
 #  CORE MODELS
 # ─────────────────────────────────────────────
 
-def black_scholes(S, K, T, r, sigma, option_type='call'):
-    """Standard Black-Scholes pricing."""
-    if T <= 0 or sigma <= 0:
-        intrinsic = max(S - K, 0) if option_type == 'call' else max(K - S, 0)
-        return intrinsic
-    d1 = (np.log(S / K) + (r + 0.5 * sigma**2) * T) / (sigma * np.sqrt(T))
-    d2 = d1 - sigma * np.sqrt(T)
-    if option_type == 'call':
-        price = S * norm.cdf(d1) - K * np.exp(-r * T) * norm.cdf(d2)
-    else:
-        price = K * np.exp(-r * T) * norm.cdf(-d2) - S * norm.cdf(-d1)
-    return max(price, 0)
-
-
-def merton_jump_diffusion(S, K, T, r, sigma, lam=0.5, mu_j=-0.1, sigma_j=0.2, option_type='call', n_terms=50):
-    """Merton (1976) Jump-Diffusion — critical for crypto/illiquid OTC."""
-    price = 0.0
-    for n in range(n_terms):
-        r_n = r - lam * (np.exp(mu_j + 0.5 * sigma_j**2) - 1) + n * (mu_j + 0.5 * sigma_j**2) / T if T > 0 else r
-        sigma_n = np.sqrt(sigma**2 + n * sigma_j**2 / T) if T > 0 else sigma
-        lam_prime = lam * np.exp(mu_j + 0.5 * sigma_j**2)
-        poisson_weight = np.exp(-lam_prime * T) * (lam_prime * T)**n / math.factorial(min(n, 50))
-        bs = black_scholes(S, K, T, r_n, sigma_n, option_type)
-        price += poisson_weight * bs
-    return price
-
-
-def compute_greeks(S, K, T, r, sigma, option_type='call'):
-    """Compute all first/second order Greeks."""
-    if T <= 0 or sigma <= 0:
-        return {'delta': 0, 'gamma': 0, 'theta': 0, 'vega': 0, 'rho': 0}
-    
-    d1 = (np.log(S / K) + (r + 0.5 * sigma**2) * T) / (sigma * np.sqrt(T))
-    d2 = d1 - sigma * np.sqrt(T)
-    
-    gamma = norm.pdf(d1) / (S * sigma * np.sqrt(T))
-    vega  = S * norm.pdf(d1) * np.sqrt(T) / 100  # per 1% vol move
-    
-    if option_type == 'call':
-        delta = norm.cdf(d1)
-        theta = (-S * norm.pdf(d1) * sigma / (2 * np.sqrt(T))
-                 - r * K * np.exp(-r * T) * norm.cdf(d2)) / 365
-        rho   = K * T * np.exp(-r * T) * norm.cdf(d2) / 100
-    else:
-        delta = norm.cdf(d1) - 1
-        theta = (-S * norm.pdf(d1) * sigma / (2 * np.sqrt(T))
-                 + r * K * np.exp(-r * T) * norm.cdf(-d2)) / 365
-        rho   = -K * T * np.exp(-r * T) * norm.cdf(-d2) / 100
-    
-    return {
-        'delta': round(delta, 4),
-        'gamma': round(gamma, 6),
-        'theta': round(theta, 4),
-        'vega':  round(vega, 4),
-        'rho':   round(rho, 4)
-    }
-
-
-def historical_volatility(prices, window=30):
-    """Compute annualised HV from price series."""
-    log_returns = np.log(np.array(prices[1:]) / np.array(prices[:-1]))
-    if len(log_returns) < 2:
-        return 0.6
-    return np.std(log_returns) * np.sqrt(365)
-
-
-# ─────────────────────────────────────────────
-#  STRUCTURED PRODUCT PAYOFFS
-# ─────────────────────────────────────────────
-
-def snowball_payoff(S_path, K, barrier, coupon_rate, T_periods):
-    """
-    Autocallable Snowball:
-    - Each period: if S >= barrier → autocall + accumulated coupon
-    - At maturity: if S < K → loss = S/K - 1 (put exposure)
-    """
-    accumulated = 0
-    for t, s in enumerate(S_path):
-        accumulated += coupon_rate
-        if s >= barrier:
-            return accumulated  # Autocalled
-    final = S_path[-1]
-    if final < K:
-        return final / K - 1  # Capital loss on put
-    return coupon_rate * T_periods  # Full coupon, no autocall
-
-
-def ladder_payoff(S_final, K, rungs):
-    """
-    Ladder: locks in gains at each rung (level above strike).
-    rungs = list of (level, locked_return) pairs sorted ascending.
-    """
-    payoff = 0
-    for level, locked in sorted(rungs):
-        if S_final >= level:
-            payoff = max(payoff, locked)
-    if S_final > rungs[-1][0]:
-        payoff = max(payoff, S_final / K - 1)
-    return payoff
-
-
-def monte_carlo_price(S, K, T, r, sigma, option_type='call', n_sims=50000, seed=42,
-                      jump=False, lam=0.3, mu_j=-0.05, sigma_j=0.15):
-    """Monte Carlo with optional jump-diffusion."""
-    np.random.seed(seed)
-    dt = T
-    Z = np.random.standard_normal(n_sims)
-    
-    if jump:
-        # Poisson jumps
-        N_jumps = np.random.poisson(lam * T, n_sims)
-        jump_sizes = np.array([
-            np.sum(np.random.normal(mu_j, sigma_j, n)) if n > 0 else 0
-            for n in N_jumps
-        ])
-        adj_r = r - lam * (np.exp(mu_j + 0.5 * sigma_j**2) - 1)
-        S_T = S * np.exp((adj_r - 0.5 * sigma**2) * T + sigma * np.sqrt(T) * Z + jump_sizes)
-    else:
-        S_T = S * np.exp((r - 0.5 * sigma**2) * T + sigma * np.sqrt(T) * Z)
-    
-    if option_type == 'call':
-        payoffs = np.maximum(S_T - K, 0)
-    else:
-        payoffs = np.maximum(K - S_T, 0)
-    
-    price = np.exp(-r * T) * np.mean(payoffs)
-    std_err = np.exp(-r * T) * np.std(payoffs) / np.sqrt(n_sims)
-    return price, std_err, S_T
+import sys as _sys, os as _os_path  # noqa: E402
+_APP_DIR = _os_path.path.dirname(_os_path.path.abspath(__file__))
+if _APP_DIR not in _sys.path:
+    _sys.path.insert(0, _APP_DIR)
+from models import (  # noqa: E402  (pure pricing functions, unit-tested in tests/)
+    black_scholes, merton_jump_diffusion, compute_greeks, historical_volatility,
+    snowball_payoff, simulate_snowball, ladder_payoff, monte_carlo_price,
+)
 
 
 def _fetch_xdc_price_raw():
@@ -1045,7 +899,7 @@ def detect_regime(prices, short_window=10, long_window=30):
     else:
         regime = "SIDEWAYS / CONSOLIDATION"
         confidence = 0.50 + abs(trend_signal) * 0.5
-        color = "#5a9abf"
+        color = "#6fb8dd"
     
     stats = {
         'sma_short': sma_short,
@@ -1229,10 +1083,10 @@ def fit_garch11(log_rets, horizon=30):
     long_run   = omega / max(1 - persist, 1e-6)
 
     forecasts = []
-    sig2_fwd = last_sig2
+    sig2_fwd = omega + alpha * last_eps2 + beta * last_sig2   # 1-step ahead
     for h in range(1, horizon + 1):
-        sig2_fwd = omega + persist * sig2_fwd
         forecasts.append(np.sqrt(sig2_fwd * 365))  # annualised
+        sig2_fwd = omega + persist * sig2_fwd       # h+1 step
 
     return {
         'omega': omega, 'alpha': alpha, 'beta': beta,
@@ -1462,12 +1316,13 @@ def compute_conditional_distributions(spot, log_rets_xdc, btc_rets, eth_rets,
 #  RECOMMENDATION ENGINE
 # ─────────────────────────────────────────────
 
-def recommend_structure(hv, spot, call_prices, put_prices, strikes, T):
-    """Heuristic recommendation based on vol and pricing."""
-    
-    put_call_ratios = [p/c if c > 0.001 else 1 for p, c in zip(put_prices, call_prices)]
-    avg_pcr = np.mean(put_call_ratios)
-    skew = put_call_ratios[-1] - put_call_ratios[0]  # OTM put vs call
+def recommend_structure(hv, spot, call_prices, put_prices, strikes, T, skew_pts=None, skew_src=None):
+    """Heuristic recommendation based on realised vol, tenor and market skew.
+
+    skew_pts is market skew (OTM put IV - OTM call IV, vol points) from Deribit.
+    The model's own put/call price ratios are not used as a skew signal: with a
+    single flat vol they only reflect moneyness, rates and tenor.
+    """
     
     recs = []
 
@@ -1491,12 +1346,12 @@ def recommend_structure(hv, spot, call_prices, put_prices, strikes, T):
             'color': '#00d4ff'
         })
 
-    # High put/call skew → collar or risk reversal
-    if avg_pcr > 1.3:
+    # Puts rich vs calls in the listed market → sell put / buy call
+    if skew_pts is not None and skew_pts > 3:
         recs.append({
             'name': 'Risk Reversal (Sell Put / Buy Call)',
             'score': 70,
-            'rationale': f'Put skew is elevated (PCR avg: {avg_pcr:.2f}). Selling OTM put to finance OTM call is attractive.',
+            'rationale': f'Market put skew is elevated ({skew_pts:+.1f} vol pts, {skew_src}). Selling the rich OTM put to finance an OTM call is attractive.',
             'risk': 'Short put exposure; requires margin or cash collateral.',
             'color': '#f0a500'
         })
@@ -1529,19 +1384,20 @@ def recommend_structure(hv, spot, call_prices, put_prices, strikes, T):
 # ─────────────────────────────────────────────
 
 with st.sidebar:
-    st.markdown('<div style="font-family:Space Mono;font-size:18px;color:#00d4ff;letter-spacing:2px;padding:10px 0;">⬡ OTC PRICER</div>', unsafe_allow_html=True)
+    st.markdown('<div class="brand">⬡ OTC PRICER</div>', unsafe_allow_html=True)
 
     # ── Theme toggle + Refresh ──────────────────────────────
     if 'dark_mode' not in st.session_state:
         st.session_state['dark_mode'] = True
     _tb1, _tb2 = st.columns(2)
     with _tb1:
-        _mode_label = "🌙 Dark" if st.session_state['dark_mode'] else "☀️ Light"
+        _mode_label = "Light mode" if st.session_state['dark_mode'] else "Dark mode"
         if st.button(_mode_label, key="theme_toggle", use_container_width=True):
             st.session_state['dark_mode'] = not st.session_state['dark_mode']
             st.rerun()
     with _tb2:
-        if st.button("🔄 Refresh Data", key="global_refresh", use_container_width=True):
+        if st.button("↻ Refresh", key="global_refresh", use_container_width=True, type="primary",
+                     help="Fetch fresh market data from the APIs. Data never refreshes on its own."):
             _cache_clear_all()
             _request_live_refresh()
             for k in list(st.session_state.keys()):
@@ -1551,13 +1407,11 @@ with st.sidebar:
 
     # ── API Health ──────────────────────────────────────
     _health = cached_api_health()
-    _health_html = " ".join(
-        f'<span style="color:{"#00e676" if ok else "#ff4b6e"};font-size:9px;">{"●" if ok else "○"} {name}</span>'
+    _health_html = "".join(
+        f'<span class="{"up" if ok else "down"}">{"●" if ok else "○"} {name}</span>'
         for name, ok in _health.items()
     )
-    st.markdown(f'<div style="margin:4px 0 12px 0;line-height:1.6;">{_health_html}</div>', unsafe_allow_html=True)
-
-    st.markdown(f'<div style="font-size:10px;color:#3d6080;letter-spacing:2px;margin-bottom:20px;">TRADE FINTECH · {st.session_state.get("active_token_ticker","XDC")} OPTIONS</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="health">{_health_html}</div>', unsafe_allow_html=True)
 
     st.markdown('<div class="section-header">UNDERLYING</div>', unsafe_allow_html=True)
 
@@ -1672,8 +1526,22 @@ with st.sidebar:
 #  MAIN CONTENT
 # ─────────────────────────────────────────────
 
-st.markdown(f'<h1 style="font-family:Space Mono;color:#e8f4fd;font-size:24px;letter-spacing:-1px;">OTC STRUCTURED OPTIONS PRICER — {st.session_state.get("active_token_ticker","XDC")}</h1>', unsafe_allow_html=True)
-st.markdown(f'<div style="font-size:11px;color:#3d6080;letter-spacing:2px;margin-bottom:24px;">SPOT: <span style="color:#00d4ff">${spot:.5f}</span> &nbsp;|&nbsp; σ: <span style="color:#f0a500">{sigma:.1%}</span> &nbsp;|&nbsp; T: <span style="color:#00e676">{T_days}d</span> &nbsp;|&nbsp; MODEL: <span style="color:#b388ff">{model_choice.upper()}</span></div>', unsafe_allow_html=True)
+_tkr = esc(st.session_state.get("active_token_ticker", "XDC"))
+_spot_fmt = f"{spot:,.6f}" if spot < 1 else f"{spot:,.2f}"
+st.markdown(f'''
+<div class="topbar">
+  <div>
+    <div class="topbar-title">OTC Structured Options Pricer · <span class="tkr">{_tkr}</span></div>
+    <div class="topbar-sub">Vanilla and structured option pricing · Black-Scholes, Merton jump-diffusion, Monte Carlo</div>
+  </div>
+  <div class="chips">
+    <div class="chip"><div class="chip-k">Spot</div><div class="chip-v">${_spot_fmt}</div></div>
+    <div class="chip"><div class="chip-k">Vol σ</div><div class="chip-v" style="color:#f0a500">{sigma:.1%}</div></div>
+    <div class="chip"><div class="chip-k">Tenor</div><div class="chip-v">{T_days}d</div></div>
+    <div class="chip"><div class="chip-k">Rate</div><div class="chip-v">{r:.2%}</div></div>
+    <div class="chip"><div class="chip-k">Model</div><div class="chip-v" style="color:#b388ff;font-size:12px">{esc(model_choice)}</div></div>
+  </div>
+</div>''', unsafe_allow_html=True)
 
 # ─────────────────────────────────────────────
 #  STRIKE GRID: 30 / 40 / 50% OTM
@@ -1904,28 +1772,60 @@ def estimate_xdc_iv(df_btc, df_eth, target_moneyness, target_T_days):
     xdc_iv_est  = proxy_iv * 1.5 * wing_factor   # 1.5x liquidity premium + wing steepening
     return btc_iv, eth_iv, xdc_iv_est
 
+def market_skew_signal(currency="BTC", target_days=30):
+    """
+    Real market skew from Deribit: OTM put IV (90-95% strikes) minus OTM call IV
+    (105-115% strikes) at the expiry nearest `target_days`, in vol points.
+    Positive = puts richer than calls (downside fear); negative = calls richer.
+    Returns (skew_pts, expiry_label) or (None, None) if Deribit is unavailable.
+    """
+    try:
+        idx = cached_deribit_index(currency)
+        book = cached_deribit_book(currency)
+        df = parse_book_summary(book, idx)
+        m = compute_skew_metrics(df)
+        m = m[m["25d Skew"].notna()]
+        if m.empty:
+            return None, None
+        row = m.iloc[(m["T_days"] - target_days).abs().argmin()]
+        return float(row["25d Skew"]), f'{currency} {row["Expiry"]}'
+    except Exception:
+        return None, None
+
+
 # ─────────────────────────────────────────────
 #  TABS
 # ─────────────────────────────────────────────
 
-tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10 = st.tabs([
-    "📊  PRICE MATRIX",
-    "📈  PAYOFF CHARTS",
-    "⚙️  GREEKS",
-    "🏗️  STRUCTURES",
-    "🧠  MARKET DYNAMICS",
-    "📡  DATA SOURCES",
-    "🎯  CUSTOM PRICER",
-    "🔬  REVERSE ENGINEER",
-    "🌐  VOL SURFACE",
-    "🧬  STRATEGY LAB",
-])
+# Section navigation. Only the selected section's code runs, so a click or a
+# slider move recomputes one view instead of all ten.
+_SECTIONS = {
+    "matrix":     "Matrix",
+    "payoff":     "Payoffs",
+    "greeks":     "Greeks",
+    "structures": "Structures",
+    "custom":     "Custom",
+    "reverse":    "Quote Check",
+    "surface":    "Vol Surface",
+    "dynamics":   "Dynamics",
+    "lab":        "Strategy Lab",
+    "data":       "Data",
+}
+_qp_view = st.query_params.get("view")
+if "nav_view" not in st.session_state:
+    st.session_state["nav_view"] = _qp_view if _qp_view in _SECTIONS else "matrix"
+_view = st.segmented_control(
+    "Section", options=list(_SECTIONS.keys()), format_func=_SECTIONS.get,
+    key="nav_view", label_visibility="collapsed",
+) or "matrix"
+if st.query_params.get("view") != _view:
+    st.query_params["view"] = _view
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  TAB 1 — PRICE MATRIX
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━
-with tab1:
+if _view == "matrix":
     cols = st.columns(3)
     
     with cols[0]:
@@ -1960,19 +1860,32 @@ with tab1:
     st.markdown('<div class="section-header" style="margin-top:24px;">FULL STRIKE GRID</div>', unsafe_allow_html=True)
     
     df = pd.DataFrame({
-        'Strike Level': strike_labels,
-        'Strike ($)': [f"${k:.6f}" for k in strikes],
-        'Call Price ($)': [f"${p:.6f}" for p in call_prices],
-        'Call % Spot': [f"{p/spot*100:.3f}%" for p in call_prices],
-        'Put Price ($)': [f"${p:.6f}" for p in put_prices],
-        'Put % Spot': [f"{p/spot*100:.3f}%" for p in put_prices],
-        'P/C Ratio': [f"{p/c:.3f}" if c > 0.0001 else "∞" for p, c in zip(put_prices, call_prices)]
+        'Strike': strike_labels,
+        'Strike ($)': strikes,
+        'Call ($)': call_prices,
+        'Call % spot': [p / spot * 100 for p in call_prices],
+        'Put ($)': put_prices,
+        'Put % spot': [p / spot * 100 for p in put_prices],
+        'Call Δ': [g['delta'] for g in call_greeks_list],
+        'Put Δ': [g['delta'] for g in put_greeks_list],
     })
-    
+    _px_fmt = "%.6f" if spot < 1 else "%.2f"
+    _atm_style = df.style.apply(
+        lambda row: ['background-color: rgba(0,212,255,0.09); font-weight:600' if row['Strike'] == 'ATM' else '' for _ in row],
+        axis=1)
     st.dataframe(
-        df,
+        _atm_style,
         use_container_width=True,
-        hide_index=True
+        hide_index=True,
+        column_config={
+            'Strike ($)': st.column_config.NumberColumn(format=_px_fmt),
+            'Call ($)': st.column_config.NumberColumn(format=_px_fmt),
+            'Put ($)': st.column_config.NumberColumn(format=_px_fmt),
+            'Call % spot': st.column_config.NumberColumn(format="%.2f%%"),
+            'Put % spot': st.column_config.NumberColumn(format="%.2f%%"),
+            'Call Δ': st.column_config.NumberColumn(format="%.3f"),
+            'Put Δ': st.column_config.NumberColumn(format="%.3f"),
+        },
     )
     
     st.markdown('<div class="section-header" style="margin-top:24px;">NOTIONAL PREMIUM BREAKDOWN</div>', unsafe_allow_html=True)
@@ -2003,7 +1916,7 @@ with tab1:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  TAB 2 — PAYOFF CHARTS
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━
-with tab2:
+if _view == "payoff":
     selected_strikes_idx = st.multiselect(
         "Select strikes to chart",
         options=list(range(len(strike_labels))),
@@ -2042,7 +1955,7 @@ with tab2:
         ), row=1, col=2)
     
     for col in [1, 2]:
-        fig_payoff.add_hline(y=0, line_dash="dot", line_color="#3d6080", row=1, col=col)
+        fig_payoff.add_hline(y=0, line_dash="dot", line_color="#7b8ea6", row=1, col=col)
         fig_payoff.add_vline(x=spot, line_dash="dash", line_color="#f0a500",
                              annotation_text="SPOT", annotation_font_color="#f0a500", row=1, col=col)
     
@@ -2095,7 +2008,7 @@ with tab2:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  TAB 3 — GREEKS
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━
-with tab3:
+if _view == "greeks":
     greek_df = pd.DataFrame([
         {
             'Strike': strike_labels[i],
@@ -2147,8 +2060,11 @@ with tab3:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  TAB 4 — STRUCTURES
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━
-with tab4:
-    recs = recommend_structure(hv, spot, call_prices, put_prices, strikes, T)
+if _view == "structures":
+    _skew_pts, _skew_src = market_skew_signal("BTC", T_days)
+    recs = recommend_structure(hv, spot, call_prices, put_prices, strikes, T, _skew_pts, _skew_src)
+    if _skew_pts is not None:
+        st.caption(f"Market skew input: {_skew_pts:+.1f} vol pts (OTM put IV − OTM call IV, {_skew_src}, Deribit).")
 
     st.markdown('<div class="section-header">STRATEGY RECOMMENDATION ENGINE</div>', unsafe_allow_html=True)
 
@@ -2157,22 +2073,25 @@ with tab4:
         <div class="recommendation-box" style="border-left-color:{rec["color"]}">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                 <div style="font-family:Space Mono;font-size:15px;color:{rec["color"]}">{rec["name"]}</div>
-                <div style="font-size:11px;color:#3d6080;">SCORE: <span style="color:{rec["color"]}">{rec["score"]}/100</span></div>
+                <div style="font-size:11px;color:#7b8ea6;">SCORE: <span style="color:{rec["color"]}">{rec["score"]}/100</span></div>
             </div>
             <div style="font-size:12px;color:#8fb3d0;margin-bottom:6px;">{rec["rationale"]}</div>
-            <div style="font-size:11px;color:#5a7a99;">⚠ Risk: {rec["risk"]}</div>
+            <div style="font-size:11px;color:#8d9fb5;">⚠ Risk: {rec["risk"]}</div>
         </div>
         ''', unsafe_allow_html=True)
 
     # ── SNOWBALL AUTOCALLABLE — parameters now in Structures tab
     st.markdown('<div class="section-header" style="margin-top:28px;">SNOWBALL AUTOCALLABLE</div>', unsafe_allow_html=True)
 
-    sb_param_cols = st.columns(3)
+    sb_param_cols = st.columns(4)
     with sb_param_cols[0]:
-        barrier_pct = st.slider("Snowball Barrier (%)", 80, 130, 100, key="sb_barrier")
+        barrier_pct = st.slider("Autocall Barrier (%)", 80, 130, 100, key="sb_barrier")
     with sb_param_cols[1]:
-        coupon_rate = st.slider("Coupon / Period (%)", 1.0, 20.0, 8.0, 0.5, key="sb_coupon") / 100
+        ki_pct = st.slider("Knock-in Barrier (%)", 40, 100, 70, key="sb_ki",
+                           help="Daily-monitored. Capital is at risk only if this level trades. Set 100 for no protection.")
     with sb_param_cols[2]:
+        coupon_rate = st.slider("Coupon / Period (%)", 1.0, 20.0, 8.0, 0.5, key="sb_coupon") / 100
+    with sb_param_cols[3]:
         T_periods = st.slider("Snowball Periods", 1, 12, 4, key="sb_periods")
 
     barrier = spot * barrier_pct / 100
@@ -2191,43 +2110,21 @@ with tab4:
             <div class="metric-value">{max_coupon:.1f}%</div>
             <div class="metric-sub">Annualised: {max_coupon/(T_days/365):.1f}%</div>
         </div>''', unsafe_allow_html=True)
+    _sb = simulate_snowball(spot, barrier_pct, ki_pct, coupon_rate, T_periods, T, r, sigma, 10_000, 42)
+    outcomes = _sb["returns_pct"]
     with snowball_cols[2]:
-        put_k = strikes[3]  # ATM put exposure
-        worst_case = put_prices[3] / spot * 100
+        _fc = _sb["fair_coupon"]
+        _edge = (_sb["pv"] - 1) * 100
+        _edge_col = '#00e676' if _edge >= 0 else '#ff4b6e'
         st.markdown(f'''<div class="metric-card put">
-            <div class="metric-label">ATM PUT EXPOSURE</div>
-            <div class="metric-value">{worst_case:.2f}%</div>
-            <div class="metric-sub">Cost of embedded put = max downside</div>
+            <div class="metric-label">FAIR COUPON / PERIOD</div>
+            <div class="metric-value">{_fc*100:.2f}%</div>
+            <div class="metric-sub">Note PV at {coupon_rate*100:.1f}%: <span style="color:{_edge_col}">{_sb["pv"]*100:.1f}% of par ({_edge:+.1f}%)</span> · P(knock-in) {_sb["p_knock_in"]:.0%}</div>
         </div>''', unsafe_allow_html=True)
 
-    # Snowball MC simulation — 10,000 paths (vectorized)
+    st.caption("Risk-neutral Monte Carlo, 10,000 paths, daily knock-in monitoring. A coupon above the fair "
+               "coupon means the note is worth more than par to the investor at this volatility.")
     st.markdown("**Monte Carlo Snowball Outcomes (10,000 paths)**")
-
-    @st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
-    def _snowball_mc_vectorized(_spot, _barrier, _coupon_rate, _T_periods, _T, _r, _sigma, _n_sims, _seed):
-        np.random.seed(_seed)
-        period_len = _T / _T_periods
-        Z = np.random.normal(0, 1, (_n_sims, _T_periods))
-        drift = (_r - 0.5 * _sigma**2) * period_len
-        vol = _sigma * np.sqrt(period_len)
-        log_returns = drift + vol * Z
-        paths = _spot * np.exp(np.cumsum(log_returns, axis=1))
-        outcomes = np.zeros(_n_sims)
-        not_called = np.ones(_n_sims, dtype=bool)
-        for t in range(_T_periods):
-            accumulated = _coupon_rate * (t + 1)
-            autocall_mask = not_called & (paths[:, t] >= _barrier)
-            outcomes[autocall_mask] = accumulated
-            not_called[autocall_mask] = False
-        still_alive = not_called
-        final = paths[:, -1]
-        loss_mask = still_alive & (final < _spot)
-        full_coupon_mask = still_alive & (final >= _spot)
-        outcomes[loss_mask] = final[loss_mask] / _spot - 1
-        outcomes[full_coupon_mask] = _coupon_rate * _T_periods
-        return outcomes * 100
-
-    outcomes = _snowball_mc_vectorized(spot, barrier, coupon_rate, T_periods, T, r, sigma, 10_000, 42)
 
     fig_sb = go.Figure()
     fig_sb.add_trace(go.Histogram(
@@ -2262,7 +2159,7 @@ with tab4:
     # ══════════════════════════════════════════════════════════════════════
     st.markdown('<div class="section-header" style="margin-top:28px;">SNOWBALL STRUCTURE EXPLORER — MONTE CARLO COMPARISON</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div style="font-size:11px;color:#5a7a99;margin-bottom:14px;line-height:1.8;">'
+        '<div style="font-size:11px;color:#8d9fb5;margin-bottom:14px;line-height:1.8;">'
         'Compare snowball autocallable structures with different barriers, coupons, and periods. '
         'Each configuration runs 10,000 Monte Carlo paths to compute P&L statistics.</div>',
         unsafe_allow_html=True
@@ -2296,33 +2193,13 @@ with tab4:
         run_explorer = st.button("▶ Run Explorer", key="run_snowball_explorer", type="primary")
 
         @st.cache_data(ttl=CACHE_TTL_COMPUTATION, show_spinner=False)
-        def _run_snowball_explorer(_spot, _barriers, _coupons, _periods, _T, _r, _sigma, _n_mc, _seed):
-            np.random.seed(_seed)
+        def _run_snowball_explorer(_spot, _barriers, _coupons, _periods, _T, _r, _sigma, _n_mc, _seed, _ki=70):
             results = []
             for b_pct in _barriers:
                 for c_pct in _coupons:
                     for n_p in _periods:
-                        b_level = _spot * b_pct / 100
-                        c_rate = c_pct / 100
-                        pl_len = _T / n_p
-                        Z = np.random.normal(0, 1, (_n_mc, n_p))
-                        drift = (_r - 0.5 * _sigma**2) * pl_len
-                        vol = _sigma * np.sqrt(pl_len)
-                        paths = _spot * np.exp(np.cumsum(drift + vol * Z, axis=1))
-                        outs = np.zeros(_n_mc)
-                        not_called = np.ones(_n_mc, dtype=bool)
-                        for t in range(n_p):
-                            accumulated = c_rate * (t + 1)
-                            autocall = not_called & (paths[:, t] >= b_level)
-                            outs[autocall] = accumulated
-                            not_called[autocall] = False
-                        still_alive = not_called
-                        final = paths[:, -1]
-                        loss_mask = still_alive & (final < _spot)
-                        full_mask = still_alive & (final >= _spot)
-                        outs[loss_mask] = final[loss_mask] / _spot - 1
-                        outs[full_mask] = c_rate * n_p
-                        outs *= 100
+                        _res = simulate_snowball(_spot, b_pct, _ki, c_pct / 100, n_p, _T, _r, _sigma, _n_mc, _seed)
+                        outs = _res["returns_pct"]
                         results.append({
                             'Barrier (%)': b_pct, 'Coupon (%/P)': c_pct, 'Periods': n_p,
                             'Mean Return': f"{np.mean(outs):.1f}%",
@@ -2330,7 +2207,9 @@ with tab4:
                             'Worst 5%': f"{np.percentile(outs, 5):.1f}%",
                             'Best 5%': f"{np.percentile(outs, 95):.1f}%",
                             'Sharpe-like': f"{np.mean(outs)/max(np.std(outs),0.01):.2f}",
-                            'P(Autocall)': f"{np.mean(outs >= c_pct)*100:.0f}%",
+                            'P(Autocall)': f"{_res['p_autocall']*100:.0f}%",
+                            'Fair Coupon': f"{_res['fair_coupon']*100:.2f}%",
+                            'PV (% par)': f"{_res['pv']*100:.1f}%",
                             '_mean_raw': float(np.mean(outs)),
                         })
             return results
@@ -2341,7 +2220,7 @@ with tab4:
             with st.spinner(f"Running {len(barriers_input)*len(coupons_input)*len(periods_input)} structures × 10,000 paths..."):
                 mc_explorer_results = _run_snowball_explorer(
                     spot, tuple(barriers_input), tuple(coupons_input), tuple(periods_input),
-                    T, r, sigma, 10_000, 123
+                    T, r, sigma, 10_000, 123, ki_pct
                 )
 
             mc_exp_df = pd.DataFrame(mc_explorer_results)
@@ -2369,11 +2248,11 @@ with tab4:
                             [0.0, '#ff4b6e'], [0.3, '#f0a500'],
                             [0.5, '#1a2535'], [0.7, '#00d4ff'], [1.0, '#00e676']
                         ],
-                        colorbar=dict(title='Mean Return %', tickfont=dict(color='#5a7a99')),
+                        colorbar=dict(title='Mean Return %', tickfont=dict(color='#8d9fb5')),
                         hovertemplate='Barrier: %{y}<br>Coupon: %{x}<br>Mean: %{z:.1f}%<extra></extra>'
                     ))
                     fig_hm.update_layout(
-                        title=dict(text=f'Mean Return Heatmap ({p_hm} periods)', font=dict(size=11, color='#5a9abf')),
+                        title=dict(text=f'Mean Return Heatmap ({p_hm} periods)', font=dict(size=11, color='#6fb8dd')),
                         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
                         font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
                         xaxis=dict(title='Coupon / Period'), yaxis=dict(title='Barrier'),
@@ -2424,7 +2303,7 @@ with tab4:
     vanilla_call_payoff = [max(s - spot, 0) / spot * 100 for s in S_ladder]
     fig_lad.add_trace(go.Scatter(
         x=S_ladder, y=vanilla_call_payoff,
-        line=dict(color='#3d6080', width=1.5, dash='dot'),
+        line=dict(color='#7b8ea6', width=1.5, dash='dot'),
         name='Vanilla Call'
     ))
     
@@ -2461,10 +2340,10 @@ with tab4:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  TAB 5 — MARKET DYNAMICS & PROBABILITY DISTRIBUTIONS (v2)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-with tab5:
+if _view == "dynamics":
     st.markdown(f'<div class="section-header">{st.session_state.get("active_token_ticker","XDC")} 30-DAY PROBABILITY ENGINE — SIX INDEPENDENT MODELS</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div style="font-size:11px;color:#5a7a99;margin-bottom:16px;line-height:1.8;">'
+        '<div style="font-size:11px;color:#8d9fb5;margin-bottom:16px;line-height:1.8;">'
         'Six models — three historical (GBM, Student-t, GARCH+Skew) and three market-proxy '
         '(Regime+FearGreed, BTC β, ETH β) — are fitted independently and blended. '
         f'Conditional distributions show {st.session_state.get("active_token_ticker","XDC")} behaviour under different BTC scenarios. '
@@ -2541,16 +2420,16 @@ with tab5:
         '#ff4b6e' if fg_current and fg_current < 25 else
         '#f0a500' if fg_current and fg_current < 50 else
         '#b3ff00' if fg_current and fg_current < 75 else '#00e676'
-    ) if fg_current else '#5a7a99'
+    ) if fg_current else '#8d9fb5'
 
     banner_cols = st.columns([3, 1])
     with banner_cols[0]:
         st.markdown(f'''
         <div style="background:linear-gradient(135deg,#0d1a14,#091008);border:1px solid #1a3020;
                     border-left:4px solid {regime_color};border-radius:4px;padding:16px 22px;">
-            <div style="font-size:10px;letter-spacing:3px;color:#3d6080;text-transform:uppercase;margin-bottom:4px;">Market Regime</div>
+            <div style="font-size:10px;letter-spacing:3px;color:#7b8ea6;text-transform:uppercase;margin-bottom:4px;">Market Regime</div>
             <div style="font-family:Space Mono;font-size:20px;color:{regime_color};margin-bottom:6px;">{regime}</div>
-            <div style="font-size:11px;color:#5a7a99;line-height:1.9;">
+            <div style="font-size:11px;color:#8d9fb5;line-height:1.9;">
                 Confidence: <span style="color:{regime_color}">{regime_conf:.0%}</span>
                 &nbsp;|&nbsp; HV(180d): <span style="color:#f0a500">{sigma_hist_dyn:.0%}</span>
                 &nbsp;|&nbsp; GARCH Current Vol: <span style="color:#b388ff">{garch_result["current_vol"]:.0%}</span>
@@ -2570,10 +2449,10 @@ with tab5:
         st.markdown(f'''
         <div style="background:#0d1117;border:1px solid {fg_color};border-radius:4px;
                     padding:16px;text-align:center;height:100%;">
-            <div style="font-size:10px;letter-spacing:2px;color:#3d6080;margin-bottom:8px;">FEAR & GREED</div>
+            <div style="font-size:10px;letter-spacing:2px;color:#7b8ea6;margin-bottom:8px;">FEAR & GREED</div>
             <div style="font-family:Space Mono;font-size:36px;color:{fg_color};">{fg_display}</div>
             <div style="font-size:11px;color:{fg_color};margin-top:4px;">{fg_display_label}</div>
-            <div style="font-size:10px;color:#3d6080;margin-top:6px;">{fg_trend or "Source: alternative.me"}</div>
+            <div style="font-size:10px;color:#7b8ea6;margin-top:6px;">{fg_trend or "Source: alternative.me"}</div>
         </div>
         ''', unsafe_allow_html=True)
 
@@ -2596,7 +2475,7 @@ with tab5:
             fill='tozeroy', fillcolor='rgba(0,212,255,0.03)',
             hovertemplate='Date: %{x}<br>Score: %{y}<extra></extra>'
         ))
-        fig_fg.add_hline(y=50, line_color='#3d6080', line_dash='dot')
+        fig_fg.add_hline(y=50, line_color='#7b8ea6', line_dash='dot')
         fig_fg.add_hline(y=25, line_color='#ff4b6e', line_dash='dot',
                           annotation_text='Extreme Fear', annotation_font_size=9)
         fig_fg.add_hline(y=75, line_color='#00e676', line_dash='dot',
@@ -2606,7 +2485,7 @@ with tab5:
             font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
             xaxis=dict(gridcolor=_PLT_GRID), yaxis=dict(gridcolor=_PLT_GRID, title='F&G Score', range=[0, 100]),
             height=200, margin=dict(t=10, b=30), showlegend=False,
-            title=dict(text='Fear & Greed — 30 Day Trend', font=dict(size=10, color='#5a9abf'))
+            title=dict(text='Fear & Greed — 30 Day Trend', font=dict(size=10, color='#6fb8dd'))
         )
         st.plotly_chart(fig_fg, use_container_width=True, key=_next_chart_key())
 
@@ -2624,14 +2503,14 @@ with tab5:
     ), row=1, col=1)
     fig_garch.add_hline(y=garch_result['long_run_vol'] * 100, line_color='#f0a500', 
                          line_dash='dash', annotation_text='Long-run vol', row=1, col=1)
-    fig_garch.add_hline(y=sigma_hist_dyn * 100, line_color='#5a9abf', 
+    fig_garch.add_hline(y=sigma_hist_dyn * 100, line_color='#6fb8dd', 
                          line_dash='dot', annotation_text='HV baseline', row=1, col=1)
 
     # Historical conditional variance
     sig_series = np.sqrt(garch_result['sigma2_series'] * 365) * 100
     fig_garch.add_trace(go.Scatter(
         x=list(range(len(sig_series))), y=sig_series,
-        name='Historical σ', line=dict(color='#5a9abf', width=1.5), opacity=0.7
+        name='Historical σ', line=dict(color='#6fb8dd', width=1.5), opacity=0.7
     ), row=1, col=2)
 
     fig_garch.update_layout(
@@ -2677,7 +2556,7 @@ with tab5:
         )
 
     model_colors = {
-        'Historical GBM':        '#5a9abf',
+        'Historical GBM':        '#6fb8dd',
         'Regime + Fear/Greed':   regime_color,
         'Fat-Tail (Student-t)':  '#b388ff',
         'BTC Market Proxy':      '#f0a500',
@@ -2733,14 +2612,14 @@ with tab5:
         text=[f"{v:+.1f}%" for v in med_vals],
         textposition='outside', textfont=dict(size=10, color=_PLT_TXT)
     ))
-    fig_conv.add_hline(y=0, line_color='#3d6080', line_dash='dot')
+    fig_conv.add_hline(y=0, line_color='#7b8ea6', line_dash='dot')
     fig_conv.update_layout(
         plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
         font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
         xaxis=dict(gridcolor=_PLT_GRID),
         yaxis=dict(gridcolor=_PLT_GRID, title='30d Median Return (%)'),
         height=260, margin=dict(t=30, b=60),
-        title=dict(text='Model Median 30-Day Return Forecasts', font=dict(size=11, color='#5a9abf'))
+        title=dict(text='Model Median 30-Day Return Forecasts', font=dict(size=11, color='#6fb8dd'))
     )
     st.plotly_chart(fig_conv, use_container_width=True, key=_next_chart_key())
 
@@ -2860,19 +2739,21 @@ with tab5:
     daily_sigma_fan = garch_day1_vol
 
     paths = np.zeros((n_paths, 30))
+    _rng_fan = np.random.default_rng(42)
+    _t_scale = np.sqrt((4 - 2) / 4)   # Student-t(4) has variance 2: rescale to unit variance
     Z_fan = np.where(
-        np.random.random(n_paths) < 0.25,
-        np.random.standard_t(df=4, size=n_paths),
-        np.random.standard_normal(n_paths)
+        _rng_fan.random(n_paths) < 0.25,
+        _rng_fan.standard_t(df=4, size=n_paths) * _t_scale,
+        _rng_fan.standard_normal(n_paths)
     )
     paths[:, 0] = spot * np.exp(daily_mu_fan + daily_sigma_fan * Z_fan)
     for d in range(1, 30):
         # GARCH vol decays toward long-run
         garch_vol_d = garch_result['forecasts'][d] / np.sqrt(365)
         Z_day = np.where(
-            np.random.random(n_paths) < 0.25,
-            np.random.standard_t(df=4, size=n_paths),
-            np.random.standard_normal(n_paths)
+            _rng_fan.random(n_paths) < 0.25,
+            _rng_fan.standard_t(df=4, size=n_paths) * _t_scale,
+            _rng_fan.standard_normal(n_paths)
         )
         paths[:, d] = paths[:, d-1] * np.exp(daily_mu_fan + garch_vol_d * Z_day)
 
@@ -2883,24 +2764,26 @@ with tab5:
     _bg_fan  = "#0d1117" if _is_dark_fan else "#ffffff"
     _bg2_fan = "#0a0c10" if _is_dark_fan else "#f5f7fa"
     _grid_fan = "#1a2535" if _is_dark_fan else "#e0e6ed"
-    _txt_fan  = "#5a7a99" if _is_dark_fan else "#444455"
+    _txt_fan  = "#8d9fb5" if _is_dark_fan else "#444455"
 
     fig_fan = go.Figure()
 
     # ── All individual MC paths (thin, semi-transparent) ──
     # Colour-code by terminal return: green = above spot, red = below
-    for i in range(n_paths):
-        terminal = paths[i, -1]
-        if terminal > spot * 1.10:
-            path_col = 'rgba(0,230,118,0.08)'
-        elif terminal < spot * 0.90:
-            path_col = 'rgba(255,75,110,0.08)'
-        else:
-            path_col = 'rgba(0,212,255,0.05)'
-        fig_fan.add_trace(go.Scatter(
-            x=days_fwd, y=paths[i], mode='lines',
-            line=dict(color=path_col, width=0.6),
-            showlegend=False, hoverinfo='skip'
+    _show = paths[_rng_fan.choice(n_paths, size=min(n_paths, 400), replace=False)]
+    for _mask, path_col in [
+        (_show[:, -1] > spot * 1.10, 'rgba(0,230,118,0.10)'),
+        (_show[:, -1] < spot * 0.90, 'rgba(255,75,110,0.10)'),
+        ((_show[:, -1] >= spot * 0.90) & (_show[:, -1] <= spot * 1.10), 'rgba(0,212,255,0.07)'),
+    ]:
+        _grp = _show[_mask]
+        if len(_grp) == 0:
+            continue
+        _xs = np.tile(np.append(np.asarray(days_fwd, dtype=float), np.nan), len(_grp))
+        _ys = np.hstack([_grp, np.full((len(_grp), 1), np.nan)]).ravel()
+        fig_fan.add_trace(go.Scattergl(
+            x=_xs, y=_ys, mode='lines', line=dict(color=path_col, width=0.6),
+            showlegend=False, hoverinfo='skip', connectgaps=False,
         ))
 
     # ── Percentile bands (subtle fills) ──
@@ -2964,7 +2847,7 @@ with tab5:
 
     # ── CONDITIONAL DISTRIBUTIONS (BTC SCENARIO ANALYSIS) ──
     st.markdown('<div class="section-header">CONDITIONAL DISTRIBUTIONS — BTC SCENARIO ANALYSIS</div>', unsafe_allow_html=True)
-    st.markdown('<div style="font-size:11px;color:#5a7a99;margin-bottom:12px;">How XDC price distribution shifts under different BTC outcomes in 30 days. Based on empirical BTC↔XDC correlation.</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font-size:11px;color:#8d9fb5;margin-bottom:12px;">How XDC price distribution shifts under different BTC outcomes in 30 days. Based on empirical BTC↔XDC correlation.</div>', unsafe_allow_html=True)
 
     with st.spinner("Computing conditional distributions..."):
         cond_dists, rho_btc = compute_conditional_distributions(
@@ -2976,7 +2859,7 @@ with tab5:
 
     cond_colors = {
         'BTC Bull (+20%)':  '#00e676',
-        'BTC Flat (±2%)':   '#5a9abf',
+        'BTC Flat (±2%)':   '#6fb8dd',
         'BTC Bear (-20%)':  '#f0a500',
         'BTC Crash (-40%)': '#ff4b6e',
     }
@@ -3093,11 +2976,11 @@ with tab5:
     # ── MODEL METHODOLOGY ──
     st.markdown(f'''
     <div style="background:#0a0e14;border:1px solid #1a2535;border-radius:3px;padding:16px 20px;
-                margin-top:20px;font-size:11px;color:#5a7a99;line-height:1.9;">
+                margin-top:20px;font-size:11px;color:#8d9fb5;line-height:1.9;">
     <div style="color:#00d4ff;font-family:Space Mono;font-size:12px;margin-bottom:10px;">
         SIX-MODEL METHODOLOGY
     </div>
-    <strong style="color:#5a9abf;">① Historical GBM</strong> — GBM fitted to XDC's own 180d log-returns. Backward-looking baseline only.<br>
+    <strong style="color:#6fb8dd;">① Historical GBM</strong> — GBM fitted to XDC's own 180d log-returns. Backward-looking baseline only.<br>
     <strong style="color:{regime_color}">② Regime + Fear/Greed</strong> — Regime via SMA crossover + RSI + vol ratio. Drift tilted by regime × confidence. Fear & Greed Index (alternative.me) shifts drift ±8% at extremes (0=extreme fear → bear tilt; 100=extreme greed → bull tilt).<br>
     <strong style="color:#b388ff">③ Fat-Tail (Student-t)</strong> — Gaussian replaced with Student-t (fitted degrees-of-freedom). Correct weighting on crypto crashes and moonshots that GBM systematically underestimates.<br>
     <strong style="color:#f0a500">④ BTC Market Proxy</strong> — BTC's 90d realised drift × XDC's historical beta to BTC. Captures macro crypto risk-on/risk-off independent of XDC-specific dynamics.<br>
@@ -3112,7 +2995,7 @@ with tab5:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  TAB 6 — DATA SOURCES
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━
-with tab6:
+if _view == "data":
     st.markdown('<div class="section-header">LIVE DATA SOURCES FOR OTC PRICING</div>', unsafe_allow_html=True)
     
     sources = [
@@ -3148,9 +3031,9 @@ with tab6:
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;">
                     <div>
                         <span style="font-family:Space Mono;font-size:13px;color:#00d4ff;">{name}</span>
-                        <div style="font-size:11px;color:#5a7a99;margin-top:4px;">{desc}</div>
+                        <div style="font-size:11px;color:#8d9fb5;margin-top:4px;">{desc}</div>
                     </div>
-                    <div style="font-size:10px;color:#3d6080;text-align:right;font-family:IBM Plex Mono;max-width:300px;word-break:break-all;">{url}</div>
+                    <div style="font-size:10px;color:#7b8ea6;text-align:right;font-family:IBM Plex Mono;max-width:300px;word-break:break-all;">{url}</div>
                 </div>
             </div>
             ''', unsafe_allow_html=True)
@@ -3174,9 +3057,9 @@ with tab6:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  TAB 7 — CUSTOM PRICER (manual date + strike, all models)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-with tab7:
+if _view == "custom":
     st.markdown('<div class="section-header">CUSTOM OPTION PRICER — ALL MODELS SIDE BY SIDE</div>', unsafe_allow_html=True)
-    st.markdown('<div style="font-size:11px;color:#5a7a99;margin-bottom:16px;">Enter any strike and expiry date. Every model prices it independently so you can see the spread of fair values.</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font-size:11px;color:#8d9fb5;margin-bottom:16px;">Enter any strike and expiry date. Every model prices it independently so you can see the spread of fair values.</div>', unsafe_allow_html=True)
 
     # ── Inputs ──────────────────────────────────────────
     cp_col1, cp_col2, cp_col3 = st.columns(3)
@@ -3266,11 +3149,13 @@ with tab7:
             V = np.maximum(K - ST, 0)
         for i in range(499, -1, -1):
             V = disc * (p * V[:-1] + (1 - p) * V[1:])
+            S_i = S * (u ** np.arange(i, -1, -1)) * (d ** np.arange(0, i + 1))
+            V = np.maximum(V, (S_i - K) if otype == 'call' else (K - S_i))   # early exercise
 
         results['Binomial Tree (500 steps)'] = {
             'price': float(V[0]),
             'greeks': compute_greeks(S, K, T, r, sigma, otype),
-            'color': '#ff8a65', 'desc': 'CRR binomial tree, 500 steps. Handles early exercise (American options).'
+            'color': '#ff8a65', 'desc': 'CRR binomial tree, 500 steps, American exercise (early exercise checked at every node).'
         }
 
         # 6. Bachelier (Normal model — useful when S close to 0)
@@ -3307,7 +3192,7 @@ with tab7:
     moneyness_label = "ITM" if moneyness > 0 else ("OTM" if moneyness < 0 else "ATM")
     st.markdown(f'''
     <div style="background:#0d1117;border:1px solid #1e2d40;border-radius:4px;padding:12px 20px;
-                margin-bottom:18px;font-size:11px;color:#5a7a99;display:flex;gap:40px;">
+                margin-bottom:18px;font-size:11px;color:#8d9fb5;display:flex;gap:40px;">
         <span>Spot: <strong style="color:#e8f4fd">${S:.6f}</strong></span>
         <span>Strike: <strong style="color:#e8f4fd">${K:.6f}</strong></span>
         <span>Moneyness: <strong style="color:{"#00e676" if moneyness > 0 else "#ff4b6e"}">{moneyness:+.2f}% {moneyness_label}</strong></span>
@@ -3390,7 +3275,7 @@ with tab7:
                 color = res[mname]['color']
                 desc  = res[mname]['desc']
                 st.markdown(f'<span style="color:{color};font-family:Space Mono;font-size:12px;">▸ {mname}</span><br>'
-                            f'<span style="font-size:11px;color:#5a7a99;">{desc}</span><br><br>', unsafe_allow_html=True)
+                            f'<span style="font-size:11px;color:#8d9fb5;">{desc}</span><br><br>', unsafe_allow_html=True)
 
     # ── Payoff diagram ───────────────────────────────────
     st.markdown('<div class="section-header">PAYOFF AT EXPIRY — ALL MODELS</div>', unsafe_allow_html=True)
@@ -3410,7 +3295,7 @@ with tab7:
                 line=dict(color=res[mname]['color'], width=1.8,
                           dash='solid' if ot_key == 'call' else 'dot')
             ))
-    fig_cpay.add_hline(y=0, line_color='#3d6080', line_dash='dot')
+    fig_cpay.add_hline(y=0, line_color='#7b8ea6', line_dash='dot')
     fig_cpay.add_vline(x=S, line_color='#ffffff', line_dash='dash', annotation_text='SPOT')
     fig_cpay.add_vline(x=K, line_color='#f0a500', line_dash='dash', annotation_text='STRIKE')
     fig_cpay.update_layout(
@@ -3427,10 +3312,10 @@ with tab7:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  TAB 8 — REVERSE ENGINEER (counterparty IV & premium)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-with tab8:
+if _view == "reverse":
     st.markdown('<div class="section-header">REVERSE ENGINEER — COUNTERPARTY QUOTE ANALYSER</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div style="font-size:11px;color:#5a7a99;margin-bottom:16px;line-height:1.8;">'
+        '<div style="font-size:11px;color:#8d9fb5;margin-bottom:16px;line-height:1.8;">'
         'Enter quotes you received from counterparties. The tool back-solves the implied vol '
         'and implied premium they used, compares against your fair value, and analyses all '
         'quotes together to detect patterns in counterparty pricing.</div>',
@@ -3572,7 +3457,7 @@ with tab8:
                     <div class="metric-label">QUOTE #{i+1} — {esc(q["label"])}</div>
                     <div style="font-size:13px;color:{type_color};font-family:Space Mono;">{q["type"].upper()} @ ${q["strike"]:.6f}</div>
                     <div class="metric-sub">Expiry: {q["expiry"]} ({q["T_days"]}d) &nbsp;|&nbsp; Spot: ${q["spot"]:.6f}</div>
-                    <div class="metric-sub" style="margin-top:4px;color:#3d6080;font-size:10px;">{esc(q["notes"][:60]) if q["notes"] else ""}</div>
+                    <div class="metric-sub" style="margin-top:4px;color:#7b8ea6;font-size:10px;">{esc(q["notes"][:60]) if q["notes"] else ""}</div>
                 </div>
                 ''', unsafe_allow_html=True)
             with c2:
@@ -3689,14 +3574,14 @@ with tab8:
                 marker_line_width=0,
                 text=[f"{o:+.1f}%" for o in overcharges], textposition='outside'
             ))
-            fig_oc.add_hline(y=0, line_color='#3d6080', line_dash='dot')
+            fig_oc.add_hline(y=0, line_color='#7b8ea6', line_dash='dot')
             fig_oc.update_layout(
                 plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
                 font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=10),
                 xaxis=dict(gridcolor=_PLT_GRID),
                 yaxis=dict(gridcolor=_PLT_GRID, title='Overcharge vs Fair Value (%)'),
                 height=260, margin=dict(t=20, b=60),
-                title=dict(text='Quote overcharge vs our average fair value', font=dict(size=11, color='#5a9abf'))
+                title=dict(text='Quote overcharge vs our average fair value', font=dict(size=11, color='#6fb8dd'))
             )
             st.plotly_chart(fig_oc, use_container_width=True, key=_next_chart_key())
 
@@ -3786,7 +3671,7 @@ with tab8:
                     Overcharge vs fair: <strong style="color:{oc_col}">{q["overcharge_pct"]:+.1f}%</strong>
                     &nbsp;|&nbsp; USD impact on ${q["notional"]:,} notional: 
                     <strong style="color:{oc_col}">${q["overcharge_abs"] * q["notional"] / q["spot"]:+,.0f}</strong><br><br>
-                    <span style="color:#5a7a99;">Add more quotes from different counterparties to get a full competitive analysis.</span>
+                    <span style="color:#8d9fb5;">Add more quotes from different counterparties to get a full competitive analysis.</span>
                 </div>
             </div>
             ''', unsafe_allow_html=True)
@@ -3798,7 +3683,7 @@ with tab8:
                 'BS': q['fv_bs'], 'Jump-Diff': q['fv_mjd'],
                 'MC': q['fv_mc'], 'MC+Jumps': q['fv_mcj']
             }
-            fv_colors = ['#5a9abf', '#f0a500', '#00e676', '#b388ff']
+            fv_colors = ['#6fb8dd', '#f0a500', '#00e676', '#b388ff']
             fig_single.add_trace(go.Bar(
                 x=list(model_fvs.keys()), y=list(model_fvs.values()),
                 marker_color=fv_colors, name='Fair Value', opacity=0.85
@@ -3820,10 +3705,10 @@ with tab8:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  TAB 9 — LIVE VOL SURFACE (Deribit: BTC / ETH / SOL + XDC proxy)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-with tab9:
+if _view == "surface":
     st.markdown('<div class="section-header">LIVE VOLATILITY SURFACE — DERIBIT</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div style="font-size:11px;color:#5a7a99;margin-bottom:16px;line-height:1.8;">'
+        '<div style="font-size:11px;color:#8d9fb5;margin-bottom:16px;line-height:1.8;">'
         'Live implied vol surfaces from Deribit (BTC, ETH, SOL). '
         'All data is public — no API key required. '
         'XDC has no listed options: its vol is estimated as a proxy from BTC/ETH surface '
@@ -3897,9 +3782,9 @@ with tab9:
 
     with price_cols[-1]:
         st.markdown(f'''
-        <div style="font-size:10px;color:#3d6080;padding:12px 0;">
-            Last fetch:<br><span style="color:#5a9abf">{last_time}</span><br>
-            Instruments: <span style="color:#5a9abf">{len(df_surface)}</span>
+        <div style="font-size:10px;color:#7b8ea6;padding:12px 0;">
+            Last fetch:<br><span style="color:#6fb8dd">{last_time}</span><br>
+            Instruments: <span style="color:#6fb8dd">{len(df_surface)}</span>
         </div>''', unsafe_allow_html=True)
 
     if df_surface.empty:
@@ -3985,8 +3870,8 @@ with tab9:
             ],
             opacity=0.92,
             colorbar=dict(
-                title=dict(text="IV (%)", font=dict(color="#5a7a99", size=10)),
-                tickfont=dict(color="#5a7a99", size=9),
+                title=dict(text="IV (%)", font=dict(color="#8d9fb5", size=10)),
+                tickfont=dict(color="#8d9fb5", size=9),
                 len=0.6
             ),
             hovertemplate=(
@@ -3999,11 +3884,11 @@ with tab9:
         fig_3d.update_layout(
             scene=dict(
                 xaxis=dict(title="Moneyness (K/S)", gridcolor=_PLT_GRID,
-                           backgroundcolor=_PLT_BG2, color="#5a7a99"),
+                           backgroundcolor=_PLT_BG2, color="#8d9fb5"),
                 yaxis=dict(title="Tenor (days)", gridcolor=_PLT_GRID,
-                           backgroundcolor=_PLT_BG2, color="#5a7a99"),
+                           backgroundcolor=_PLT_BG2, color="#8d9fb5"),
                 zaxis=dict(title="IV (%)", gridcolor=_PLT_GRID,
-                           backgroundcolor=_PLT_BG2, color="#5a7a99"),
+                           backgroundcolor=_PLT_BG2, color="#8d9fb5"),
                 bgcolor="#0a0c10",
             ),
             paper_bgcolor=_PLT_BG,
@@ -4144,7 +4029,7 @@ with tab9:
                 x=valid_skew["T_days"], y=valid_skew["25d Skew"],
                 marker_color=colors_skew, name="25d Skew"
             ), row=1, col=2)
-            fig_skew.add_hline(y=0, line_color="#3d6080",
+            fig_skew.add_hline(y=0, line_color="#7b8ea6",
                                 line_dash="dot", row=1, col=2)
 
         fig_skew.update_layout(
@@ -4204,7 +4089,7 @@ with tab9:
             yaxis=dict(gridcolor=_PLT_GRID, title='Annualised HV (%)'),
             legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR),
             height=320, margin=dict(t=10, b=40),
-            title=dict(text=f'{_active_tok_vs} Rolling Historical Volatility', font=dict(size=11, color='#5a9abf'))
+            title=dict(text=f'{_active_tok_vs} Rolling Historical Volatility', font=dict(size=11, color='#6fb8dd'))
         )
         st.plotly_chart(fig_xdc_hv, use_container_width=True, key=_next_chart_key())
 
@@ -4254,7 +4139,7 @@ with tab9:
     # ── XDC VOL PROXY ─────────────────────────────────────────────────
     st.markdown(f'<div class="section-header">{st.session_state.get("active_token_ticker","XDC")} IMPLIED VOL PROXY — FROM BTC/ETH SURFACE</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div style="font-size:11px;color:#5a7a99;margin-bottom:14px;line-height:1.8;">'
+        '<div style="font-size:11px;color:#8d9fb5;margin-bottom:14px;line-height:1.8;">'
         'XDC has no listed options. This estimates XDC IV by interpolating the BTC and ETH '
         'surfaces at the same moneyness/tenor, then applying a <strong style="color:#f0a500">1.5× '
         'liquidity premium</strong> + wing steepening. Use this as your OTC negotiation anchor.</div>',
@@ -4355,7 +4240,7 @@ with tab9:
                 <div class="metric-sub">K={xdc_moneyness_vs:.2f}× spot, T={xdc_T_days_vs}d</div>
             </div>''', unsafe_allow_html=True)
         else:
-            st.markdown(vs_card("XDC BS PRICE", None, "Need BTC/ETH data", "#3d6080"),
+            st.markdown(vs_card("XDC BS PRICE", None, "Need BTC/ETH data", "#7b8ea6"),
                         unsafe_allow_html=True)
 
     # ── RAW DATA TABLE ────────────────────────────────────────────────
@@ -4373,7 +4258,7 @@ with tab9:
     # ── METHODOLOGY NOTE ─────────────────────────────────────────────
     st.markdown('''
     <div style="background:#0a0e14;border:1px solid #1a2535;border-radius:3px;
-                padding:16px 20px;margin-top:20px;font-size:11px;color:#5a7a99;line-height:1.9;">
+                padding:16px 20px;margin-top:20px;font-size:11px;color:#8d9fb5;line-height:1.9;">
         <div style="color:#00d4ff;font-family:Space Mono;font-size:12px;margin-bottom:10px;">
             DATA SOURCES & METHODOLOGY
         </div>
@@ -4700,13 +4585,13 @@ STRATEGY_DEPOSITORY = {
 
 
 @st.cache_data(ttl=120, show_spinner=False)
-def score_strategies(view, confidence, hv, pcr, T_days, spot, sigma, is_otc_ok=True):
+def score_strategies(view, confidence, hv, skew_pts, T_days, spot, sigma, is_otc_ok=True):
     """
     Score all strategies 0–100 based on:
     - View alignment (bullish/bearish/neutral)
     - Confidence level
     - Implied vol regime (HV vs normal)
-    - Put/call ratio (skew signal)
+    - Market skew in vol points (Deribit OTM put IV - OTM call IV)
     - Time to expiry
     - OTC suitability
     Returns sorted list of (strategy_name, score, reasoning).
@@ -4721,8 +4606,9 @@ def score_strategies(view, confidence, hv, pcr, T_days, spot, sigma, is_otc_ok=T
     vol_med   = not vol_high and not vol_low
 
     # Skew signal
-    put_skew_high  = pcr > 1.3
-    put_skew_low   = pcr < 0.8
+    # Market skew (OTM put IV - OTM call IV, vol points)
+    put_skew_high  = skew_pts > 3
+    put_skew_low   = skew_pts < -3
 
     # Tenor
     short_dated = T_days <= 30
@@ -4897,7 +4783,7 @@ def build_strategy_payoff(strat_name, strat_def, S, sigma, T, r, n_points=300):
 #  TAB 10 — STRATEGY LAB
 #  Full depository + view/confidence/style toggles + scored recs
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-with tab10:
+if _view == "lab":
 
     @st.fragment
     def _strategy_lab_fragment():
@@ -4907,7 +4793,7 @@ with tab10:
             unsafe_allow_html=True
         )
         st.markdown(
-            f'<div style="font-size:11px;color:#5a7a99;margin-bottom:18px;line-height:1.9;">'
+            f'<div style="font-size:11px;color:#8d9fb5;margin-bottom:18px;line-height:1.9;">'
             f'{len(STRATEGY_DEPOSITORY)} strategies catalogued across directional, neutral, long-vol, short-vol, '
             f'and structured/OTC categories. Set your view, conviction, and token below — the scoring engine '
             f'ranks every strategy in real time.</div>',
@@ -4958,11 +4844,13 @@ with tab10:
             )
 
         with ctrl4:
+            _lab_skew, _lab_skew_src = market_skew_signal("BTC", 30)
             sl_pcr_lab = st.number_input(
-                "Put/Call Ratio",
-                value=round(float(put_prices[3] / call_prices[3]), 3) if call_prices[3] > 0 else 1.0,
-                format="%.3f", key="sl_pcr_lab",
-                help="ATM P/C ratio. >1.2 = bearish skew, <0.8 = bullish skew"
+                "Market Skew (vol pts)",
+                value=round(_lab_skew, 1) if _lab_skew is not None else 0.0,
+                step=0.5, format="%.1f", key="sl_skew_lab",
+                help="OTM put IV minus OTM call IV. Default: Deribit "
+                     + (_lab_skew_src or "unavailable") + ". > +3 = puts rich (bearish skew), < −3 = calls rich (bullish skew)."
             )
             sl_otc_lab = st.checkbox("Include OTC / Structured Products", value=True, key="sl_otc_lab")
             sl_topn    = st.slider("Top N to show", 3, len(STRATEGY_DEPOSITORY), 8, key="sl_topn_lab")
@@ -5000,8 +4888,8 @@ with tab10:
         # ── View summary banner ──────────────────────────────────────────
         vol_label   = "HIGH" if sl_hv_lab > 0.70 else "LOW" if sl_hv_lab < 0.40 else "MODERATE"
         vol_color   = "#ff4b6e" if sl_hv_lab > 0.70 else "#00e676" if sl_hv_lab < 0.40 else "#f0a500"
-        pcr_label   = "BEARISH SKEW" if sl_pcr_lab > 1.2 else "BULLISH SKEW" if sl_pcr_lab < 0.8 else "BALANCED"
-        pcr_color   = "#ff4b6e" if sl_pcr_lab > 1.2 else "#00e676" if sl_pcr_lab < 0.8 else "#f0a500"
+        pcr_label   = "BEARISH SKEW" if sl_pcr_lab > 3 else "BULLISH SKEW" if sl_pcr_lab < -3 else "BALANCED"
+        pcr_color   = "#ff4b6e" if sl_pcr_lab > 3 else "#00e676" if sl_pcr_lab < -3 else "#f0a500"
 
         st.markdown(f'''
         <div style="background:linear-gradient(135deg,#0d1a14,#091008);
@@ -5009,19 +4897,19 @@ with tab10:
                     border-radius:5px;padding:16px 24px;margin:16px 0;
                     display:flex;justify-content:space-between;align-items:center;">
             <div>
-                <div style="font-size:10px;letter-spacing:3px;color:#3d6080;">CURRENT VIEW</div>
+                <div style="font-size:10px;letter-spacing:3px;color:#7b8ea6;">CURRENT VIEW</div>
                 <div style="font-family:Space Mono;font-size:26px;color:{vc};margin-top:4px;">{sl_view.upper()}</div>
-                <div style="font-size:11px;color:#5a7a99;margin-top:6px;">
+                <div style="font-size:11px;color:#8d9fb5;margin-top:6px;">
                     Token: <span style="color:#00d4ff;font-weight:bold;">{sl_token}</span>&nbsp;·&nbsp;
                     Conviction: <span style="color:{vc};font-weight:bold;">{sl_conf}%</span>&nbsp;·&nbsp;
                     Vol: <span style="color:{vol_color};font-weight:bold;">{sl_hv_lab:.0%} ({vol_label})</span>&nbsp;·&nbsp;
                     Tenor: <span style="color:#b388ff;font-weight:bold;">{sl_T_lab}d</span>&nbsp;·&nbsp;
-                    PCR: <span style="color:{pcr_color};font-weight:bold;">{sl_pcr_lab:.2f} ({pcr_label})</span>
+                    Skew: <span style="color:{pcr_color};font-weight:bold;">{sl_pcr_lab:+.1f} vol pts ({pcr_label})</span>
                 </div>
             </div>
-            <div style="text-align:right;font-size:11px;color:#3d6080;line-height:2.0;">
+            <div style="text-align:right;font-size:11px;color:#7b8ea6;line-height:2.0;">
                 Style: <span style="color:#00d4ff">{sl_style}</span><br>
-                Notional: <span style="color:#5a9abf">${sl_notional_lab:,}</span><br>
+                Notional: <span style="color:#6fb8dd">${sl_notional_lab:,}</span><br>
                 OTC: <span style="color:{'#00e676' if sl_otc_lab else '#ff4b6e'}">{'Yes' if sl_otc_lab else 'No'}</span>
             </div>
         </div>
@@ -5115,38 +5003,38 @@ with tab10:
             <div style="background:linear-gradient(135deg,#091408,#060e06);
                         border:1px solid #1a3020;border-left:5px solid {top_color};
                         border-radius:6px;padding:20px 26px;">
-                <div style="font-size:10px;letter-spacing:3px;color:#3d6080;margin-bottom:8px;">
+                <div style="font-size:10px;letter-spacing:3px;color:#7b8ea6;margin-bottom:8px;">
                     🏆  TOP RECOMMENDATION FOR {sl_token}
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;">
                     <div>
                         <div style="font-family:Space Mono;font-size:24px;color:{top_color};">{top_name}</div>
-                        <div style="font-size:11px;color:#5a7a99;margin-top:4px;">
+                        <div style="font-size:11px;color:#8d9fb5;margin-top:4px;">
                             View: <span style="color:#f0a500">{top_def["view"]}</span> ·
                             Vol bias: <span style="color:#b388ff">{top_def["vol_bias"]}</span> ·
                             Complexity: <span style="color:#00d4ff">{"●" * top_def["complexity"]}{"○" * (5 - top_def["complexity"])}</span>
                         </div>
                     </div>
                     <div style="font-family:Space Mono;font-size:48px;color:{top_color};line-height:1.0;">
-                        {top_sc}<span style="font-size:16px;color:#3d6080;">/100</span>
+                        {top_sc}<span style="font-size:16px;color:#7b8ea6;">/100</span>
                     </div>
                 </div>
                 <div style="font-size:12px;color:#8fb3d0;margin-top:14px;line-height:1.9;">
                     {top_def["description"]}
                 </div>
-                <div style="margin-top:12px;font-size:11px;color:#5a7a99;line-height:2.1;
+                <div style="margin-top:12px;font-size:11px;color:#8d9fb5;line-height:2.1;
                             border-top:1px solid #1a2535;padding-top:10px;">
-                    <strong style="color:#3d6080;">Best conditions:</strong> {top_def["best_conditions"]}<br>
-                    <strong style="color:#3d6080;">Key risks:</strong> {top_def["risks"]}<br>
-                    <strong style="color:#3d6080;">Breakeven:</strong> <span style="color:#f0a500">{top_def["breakeven_note"]}</span><br>
-                    <strong style="color:#3d6080;">Max profit:</strong> <span style="color:#00e676">{top_def["max_gain"]}</span> ·
-                    <strong style="color:#3d6080;">Max loss:</strong> <span style="color:#ff4b6e">{top_def["max_loss"]}</span>
+                    <strong style="color:#7b8ea6;">Best conditions:</strong> {top_def["best_conditions"]}<br>
+                    <strong style="color:#7b8ea6;">Key risks:</strong> {top_def["risks"]}<br>
+                    <strong style="color:#7b8ea6;">Breakeven:</strong> <span style="color:#f0a500">{top_def["breakeven_note"]}</span><br>
+                    <strong style="color:#7b8ea6;">Max profit:</strong> <span style="color:#00e676">{top_def["max_gain"]}</span> ·
+                    <strong style="color:#7b8ea6;">Max loss:</strong> <span style="color:#ff4b6e">{top_def["max_loss"]}</span>
                 </div>
-                <div style="margin-top:12px;font-size:10px;color:#3d6080;border-top:1px solid #1a2535;padding-top:8px;">
-                    WHY NOW: &nbsp;{'&nbsp; · &nbsp;'.join(f'<span style="color:#5a9abf">{rr}</span>' for rr in top_reasons[:4])}
+                <div style="margin-top:12px;font-size:10px;color:#7b8ea6;border-top:1px solid #1a2535;padding-top:8px;">
+                    WHY NOW: &nbsp;{'&nbsp; · &nbsp;'.join(f'<span style="color:#6fb8dd">{rr}</span>' for rr in top_reasons[:4])}
                 </div>
                 <div style="margin-top:10px;font-size:10px;">
-                    {''.join(f'<span style="background:#1a2535;color:#5a9abf;padding:2px 8px;margin-right:6px;border-radius:2px;">{t}</span>' for t in top_def.get("tags", []))}
+                    {''.join(f'<span style="background:#1a2535;color:#6fb8dd;padding:2px 8px;margin-right:6px;border-radius:2px;">{t}</span>' for t in top_def.get("tags", []))}
                 </div>
             </div>
             ''', unsafe_allow_html=True)
@@ -5162,7 +5050,7 @@ with tab10:
                     line=dict(color=top_color, width=2.5),
                     hovertemplate="Spot: $%{x:.5f}<br>P&L: $%{y:.6f}<extra></extra>"
                 ))
-                fig_top_pay.add_hline(y=0, line_color="#3d6080", line_dash="dot")
+                fig_top_pay.add_hline(y=0, line_color="#7b8ea6", line_dash="dot")
                 fig_top_pay.add_vline(x=spot, line_color="#ffffff", line_dash="dash",
                                       annotation_text="SPOT", annotation_font_color="#ffffff",
                                       annotation_font_size=9)
@@ -5183,9 +5071,9 @@ with tab10:
                 if legs_top:
                     st.markdown(f'''
                     <div style="background:#0a0c10;border:1px solid #1a2535;border-radius:3px;padding:12px 16px;font-size:11px;">
-                        <div style="color:#3d6080;letter-spacing:2px;font-size:10px;margin-bottom:8px;">INDICATIVE COST</div>
+                        <div style="color:#7b8ea6;letter-spacing:2px;font-size:10px;margin-bottom:8px;">INDICATIVE COST</div>
                         {''.join(
-                            f'<div style="color:#5a7a99;">'
+                            f'<div style="color:#8d9fb5;">'
                             f'{lg["direction"].upper()} {lg["qty"]}× {lg["type"].upper()} @ {lg["strike_label"]} '
                             f'= <span style="color:{("#ff4b6e" if lg["direction"]=="buy" else "#00e676")}">'
                             f'{"−" if lg["direction"]=="buy" else "+"}'
@@ -5195,7 +5083,7 @@ with tab10:
                         <div style="border-top:1px solid #1a2535;margin-top:8px;padding-top:8px;">
                             Net: <span style="color:{("#ff4b6e" if net_prem_top < 0 else "#00e676")};font-size:13px;">
                             {"−" if net_prem_top < 0 else "+"}'${abs(net_prem_top):.6f}</span>
-                            <span style="color:#3d6080;"> per unit</span><br>
+                            <span style="color:#7b8ea6;"> per unit</span><br>
                             USD impact on ${sl_notional_lab:,}:
                             <span style="color:{("#ff4b6e" if net_prem_top < 0 else "#00e676")};">
                             {"−" if net_prem_top < 0 else "+"}${abs(net_prem_top) * sl_notional_lab / spot:,.0f}
@@ -5241,20 +5129,20 @@ with tab10:
                         {cat_badge}
                         <div style="font-size:12px;color:#8fb3d0;margin-top:10px;">{sdef["description"]}</div>
                         <div style="margin-top:10px;border-top:1px solid #1a2535;padding-top:8px;">
-                            <div style="color:#3d6080;font-size:10px;letter-spacing:2px;margin-bottom:4px;">SCORING REASONS</div>
+                            <div style="color:#7b8ea6;font-size:10px;letter-spacing:2px;margin-bottom:4px;">SCORING REASONS</div>
                             {reason_html}
                         </div>
-                        <div style="margin-top:10px;font-size:10px;color:#5a7a99;line-height:2.0;">
-                            <strong style="color:#3d6080;">Best when:</strong> {sdef["best_conditions"]}<br>
-                            <strong style="color:#3d6080;">Risks:</strong> {sdef["risks"]}
+                        <div style="margin-top:10px;font-size:10px;color:#8d9fb5;line-height:2.0;">
+                            <strong style="color:#7b8ea6;">Best when:</strong> {sdef["best_conditions"]}<br>
+                            <strong style="color:#7b8ea6;">Risks:</strong> {sdef["risks"]}
                         </div>
                     </div>
                     ''', unsafe_allow_html=True)
 
                 with card_c2:
                     st.markdown(f'''
-                    <div style="font-size:11px;color:#5a7a99;line-height:2.1;">
-                        <div style="color:#3d6080;font-size:10px;letter-spacing:2px;margin-bottom:6px;">PROFILE</div>
+                    <div style="font-size:11px;color:#8d9fb5;line-height:2.1;">
+                        <div style="color:#7b8ea6;font-size:10px;letter-spacing:2px;margin-bottom:6px;">PROFILE</div>
                         Max gain: <span style="color:#00e676">{sdef["max_gain"]}</span><br>
                         Max loss: <span style="color:#ff4b6e">{sdef["max_loss"]}</span><br>
                         Breakeven: <span style="color:#f0a500">{sdef["breakeven_note"]}</span><br>
@@ -5302,7 +5190,7 @@ with tab10:
                             line=dict(color=sc_c, width=2),
                             hovertemplate="Spot: $%{x:.5f}<br>P&L: $%{y:.6f}<extra></extra>"
                         ))
-                        fig_card.add_hline(y=0, line_color="#3d6080", line_dash="dot")
+                        fig_card.add_hline(y=0, line_color="#7b8ea6", line_dash="dot")
                         fig_card.add_vline(x=spot, line_color="#ffffff", line_dash="dash",
                                            annotation_text="S", annotation_font_size=9,
                                            annotation_font_color="#ffffff")
@@ -5322,7 +5210,7 @@ with tab10:
                     if np_leg != 0:
                         usd_cost = abs(np_leg) * sl_notional_lab / spot
                         st.markdown(
-                            f'<div style="font-size:10px;color:#3d6080;text-align:center;">'
+                            f'<div style="font-size:10px;color:#7b8ea6;text-align:center;">'
                             f'Net: <span style="color:{("#ff4b6e" if np_leg < 0 else "#00e676")};">'
                             f'{"−" if np_leg < 0 else "+"}${abs(np_leg):.6f}/unit · '
                             f'${usd_cost:,.0f} on ${sl_notional_lab:,}</span></div>',
@@ -5351,7 +5239,7 @@ with tab10:
                     hovertemplate=f"<b>{oname}</b><br>Spot: $%{{x:.5f}}<br>P&L: $%{{y:.6f}}<extra></extra>"
                 ))
 
-        fig_ov.add_hline(y=0, line_color="#3d6080", line_dash="dot")
+        fig_ov.add_hline(y=0, line_color="#7b8ea6", line_dash="dot")
         fig_ov.add_vline(x=spot, line_color="#ffffff", line_dash="dash",
                          annotation_text="CURRENT SPOT", annotation_font_color="#ffffff")
         fig_ov.update_layout(
@@ -5369,7 +5257,7 @@ with tab10:
         st.markdown('<div class="section-header">MONTE CARLO EXPECTED P&L — TOP 3 STRATEGIES (10,000 PATHS)</div>',
                     unsafe_allow_html=True)
         st.markdown(
-            '<div style="font-size:11px;color:#5a7a99;margin-bottom:12px;line-height:1.8;">'
+            '<div style="font-size:11px;color:#8d9fb5;margin-bottom:12px;line-height:1.8;">'
             'Simulates 10,000 GBM paths to compute expected P&L distributions for the top 3 strategies. '
             'Uses the current vol and drift assumptions.</div>',
             unsafe_allow_html=True
@@ -5483,7 +5371,7 @@ with tab10:
         # ── SCORING METHODOLOGY ──────────────────────────────────────────
         with st.expander("ℹ️  How the scoring engine works"):
             st.markdown(f'''
-            <div style="font-size:11px;color:#5a7a99;line-height:2.1;">
+            <div style="font-size:11px;color:#8d9fb5;line-height:2.1;">
                 <strong style="color:#00d4ff;">View Alignment (0–35 pts × conviction scalar)</strong><br>
                 Perfect match = 35 × confidence. Neutral strategy in directional view = 15 pts.
                 Opposite view = −30 pts (hard penalty).<br><br>
@@ -5492,7 +5380,7 @@ with tab10:
                 Short-vol strategies score 25pts in high-IV, −15 in low-IV.
                 Long-vol strategies score 25pts in low-IV, −15 in high-IV.<br><br>
                 <strong style="color:#00d4ff;">Put/Call Ratio / Skew (0–15 pts)</strong><br>
-                PCR = <strong style="color:{pcr_color}">{sl_pcr_lab:.2f} ({pcr_label})</strong>.
+                market skew = <strong style="color:{pcr_color}">{sl_pcr_lab:+.1f} vol pts ({pcr_label})</strong>.
                 High put skew boosts risk reversals and cash-secured puts.
                 Low PCR boosts debit call strategies.<br><br>
                 <strong style="color:#00d4ff;">Tenor Fit (0–10 pts)</strong><br>
