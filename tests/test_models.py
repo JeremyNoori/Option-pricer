@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from models import (black_scholes, compute_greeks, historical_volatility,  # noqa: E402
+from pricer.models import (black_scholes, compute_greeks, historical_volatility,  # noqa: E402
                     merton_jump_diffusion, monte_carlo_price, simulate_snowball)
 
 S, K, T, R, SIG = 100.0, 110.0, 0.5, 0.05, 0.8
