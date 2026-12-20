@@ -1,112 +1,78 @@
-"""Section: matrix."""
-import warnings
-
+"""Section: price matrix — vanilla calls and puts across the strike grid, each at its own vol."""
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from plotly.subplots import make_subplots
 
-warnings.filterwarnings("ignore")
-from pricer.theme import _next_chart_key  # noqa: F401
+from pricer.theme import _next_chart_key
+from pricer.ui import callout, card, fmt_price, header
 
 
 def render(ctx):
-    _PLT_BDR = ctx['_PLT_BDR']
-    _PLT_BG = ctx['_PLT_BG']
-    _PLT_GRID = ctx['_PLT_GRID']
-    _PLT_LEG = ctx['_PLT_LEG']
-    _PLT_TXT = ctx['_PLT_TXT']
-    call_greeks_list = ctx['call_greeks_list']
-    call_prices = ctx['call_prices']
-    model_choice = ctx['model_choice']
-    notional = ctx['notional']
-    put_greeks_list = ctx['put_greeks_list']
-    put_prices = ctx['put_prices']
-    sigma = ctx['sigma']
-    spot = ctx['spot']
-    strike_labels = ctx['strike_labels']
-    strikes = ctx['strikes']
-    cols = st.columns(3)
-    
-    with cols[0]:
-        atm_idx = 3
-        st.markdown(f'''
-        <div class="metric-card call">
-            <div class="metric-label">ATM CALL</div>
-            <div class="metric-value">${call_prices[atm_idx]:.5f}</div>
-            <div class="metric-sub">{call_prices[atm_idx]/spot*100:.2f}% of spot &nbsp;|&nbsp; {notional*call_prices[atm_idx]/spot:,.0f} USD notional premium</div>
-        </div>
-        ''', unsafe_allow_html=True)
-    
-    with cols[1]:
-        st.markdown(f'''
-        <div class="metric-card put">
-            <div class="metric-label">ATM PUT</div>
-            <div class="metric-value">${put_prices[atm_idx]:.5f}</div>
-            <div class="metric-sub">{put_prices[atm_idx]/spot*100:.2f}% of spot &nbsp;|&nbsp; {notional*put_prices[atm_idx]/spot:,.0f} USD notional premium</div>
-        </div>
-        ''', unsafe_allow_html=True)
-    
-    with cols[2]:
-        pcr = put_prices[atm_idx] / call_prices[atm_idx] if call_prices[atm_idx] > 0 else 0
-        st.markdown(f'''
-        <div class="metric-card neutral">
-            <div class="metric-label">PUT/CALL RATIO (ATM)</div>
-            <div class="metric-value">{pcr:.3f}</div>
-            <div class="metric-sub">σ (effective) = {sigma:.1%} &nbsp;|&nbsp; {model_choice}</div>
-        </div>
-        ''', unsafe_allow_html=True)
+    spot, notional, sigma = ctx["spot"], ctx["notional"], ctx["sigma"]
+    strikes, labels, vols = ctx["strikes"], ctx["strike_labels"], ctx["strike_vols"]
+    calls, puts = ctx["call_prices"], ctx["put_prices"]
+    cg, pg = ctx["call_greeks_list"], ctx["put_greeks_list"]
+    atm = labels.index("ATM")
+    flat = ctx["smile_label"] == "flat"
 
-    st.markdown('<div class="section-header" style="margin-top:24px;">FULL STRIKE GRID</div>', unsafe_allow_html=True)
-    
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        card("ATM call", fmt_price(calls[atm], spot),
+             f"{calls[atm] / spot:.2%} of spot · ${notional * calls[atm] / spot:,.0f} on ${notional:,.0f} notional",
+             "call")
+    with c2:
+        card("ATM put", fmt_price(puts[atm], spot),
+             f"{puts[atm] / spot:.2%} of spot · ${notional * puts[atm] / spot:,.0f} on ${notional:,.0f} notional",
+             "put")
+    with c3:
+        wing = (f"−30% put wing {vols[0]:.1%} · +50% call wing {vols[-1]:.1%}" if not flat
+                else "Flat: every strike priced at the ATM vol")
+        card("ATM vol", f"{sigma:.1%}", f"{wing}<br>Shape: {ctx['smile_label']}", "warn")
+
+    if not flat and ctx["smile_label"].startswith("flat"):
+        callout("Deribit is unavailable, so every strike uses the ATM vol.", "warn")
+
+    header("Strike grid", "Each strike is priced at its own vol from the smile. ATM row highlighted.")
     df = pd.DataFrame({
-        'Strike': strike_labels,
-        'Strike ($)': strikes,
-        'Call ($)': call_prices,
-        'Call % spot': [p / spot * 100 for p in call_prices],
-        'Put ($)': put_prices,
-        'Put % spot': [p / spot * 100 for p in put_prices],
-        'Call Δ': [g['delta'] for g in call_greeks_list],
-        'Put Δ': [g['delta'] for g in put_greeks_list],
+        "Strike": labels,
+        "Strike ($)": strikes,
+        "Vol": [v * 100 for v in vols],
+        "Call ($)": calls,
+        "Call % spot": [p / spot * 100 for p in calls],
+        "Call Δ": [g["delta"] for g in cg],
+        "Put ($)": puts,
+        "Put % spot": [p / spot * 100 for p in puts],
+        "Put Δ": [g["delta"] for g in pg],
     })
-    _px_fmt = "%.6f" if spot < 1 else "%.2f"
-    _atm_style = df.style.apply(
-        lambda row: ['background-color: rgba(0,212,255,0.09); font-weight:600' if row['Strike'] == 'ATM' else '' for _ in row],
-        axis=1)
+    px_fmt = "%.6f" if spot < 1 else "%.2f"
+    styled = df.style.apply(
+        lambda row: ["background-color: rgba(0,212,255,0.09); font-weight:600" if row["Strike"] == "ATM" else ""
+                     for _ in row], axis=1)
     st.dataframe(
-        _atm_style,
-        use_container_width=True,
-        hide_index=True,
+        styled, use_container_width=True, hide_index=True,
         column_config={
-            'Strike ($)': st.column_config.NumberColumn(format=_px_fmt),
-            'Call ($)': st.column_config.NumberColumn(format=_px_fmt),
-            'Put ($)': st.column_config.NumberColumn(format=_px_fmt),
-            'Call % spot': st.column_config.NumberColumn(format="%.2f%%"),
-            'Put % spot': st.column_config.NumberColumn(format="%.2f%%"),
-            'Call Δ': st.column_config.NumberColumn(format="%.3f"),
-            'Put Δ': st.column_config.NumberColumn(format="%.3f"),
+            "Strike ($)": st.column_config.NumberColumn(format=px_fmt),
+            "Vol": st.column_config.NumberColumn(format="%.1f%%"),
+            "Call ($)": st.column_config.NumberColumn(format=px_fmt),
+            "Put ($)": st.column_config.NumberColumn(format=px_fmt),
+            "Call % spot": st.column_config.NumberColumn(format="%.2f%%"),
+            "Put % spot": st.column_config.NumberColumn(format="%.2f%%"),
+            "Call Δ": st.column_config.NumberColumn(format="%.3f"),
+            "Put Δ": st.column_config.NumberColumn(format="%.3f"),
         },
     )
-    
-    st.markdown('<div class="section-header" style="margin-top:24px;">NOTIONAL PREMIUM BREAKDOWN</div>', unsafe_allow_html=True)
-    
-    fig_bar = go.Figure()
-    fig_bar.add_trace(go.Bar(
-        name='Call Premium', x=strike_labels,
-        y=[p * notional / spot for p in call_prices],
-        marker_color='#00d4ff', marker_line_width=0, opacity=0.85
-    ))
-    fig_bar.add_trace(go.Bar(
-        name='Put Premium', x=strike_labels,
-        y=[p * notional / spot for p in put_prices],
-        marker_color='#ff4b6e', marker_line_width=0, opacity=0.85
-    ))
-    fig_bar.update_layout(
-        barmode='group', plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=11),
-        xaxis=dict(gridcolor=_PLT_GRID, title='Strike Level'),
-        yaxis=dict(gridcolor=_PLT_GRID, title='Premium (USD)'),
-        legend=dict(bgcolor=_PLT_LEG, bordercolor=_PLT_BDR),
-        margin=dict(t=20, b=40),
-        height=320
-    )
-    st.plotly_chart(fig_bar, use_container_width=True, key=_next_chart_key())
+
+    header("Premium and vol by strike", f"USD premium on ${notional:,.0f} notional (bars) and the vol each strike is priced at (line).")
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    fig.add_trace(go.Bar(name="Call premium", x=labels, y=[p * notional / spot for p in calls],
+                         marker_color="#00d4ff", opacity=0.85), secondary_y=False)
+    fig.add_trace(go.Bar(name="Put premium", x=labels, y=[p * notional / spot for p in puts],
+                         marker_color="#ff5c7a", opacity=0.85), secondary_y=False)
+    fig.add_trace(go.Scatter(name="Vol", x=labels, y=[v * 100 for v in vols], mode="lines+markers",
+                             line=dict(color="#f0a500", width=2), marker=dict(size=6)), secondary_y=True)
+    fig.update_layout(barmode="group", height=340, legend=dict(orientation="h", y=1.12, x=0),
+                      hovermode="x unified")
+    fig.update_yaxes(title_text="Premium (USD)", secondary_y=False, tickprefix="$")
+    fig.update_yaxes(title_text="Vol", secondary_y=True, ticksuffix="%", showgrid=False)
+    st.plotly_chart(fig, use_container_width=True, key=_next_chart_key())

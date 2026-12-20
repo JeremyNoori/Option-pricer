@@ -18,6 +18,7 @@ from pricer.vol import compute_skew_metrics, estimate_xdc_iv, parse_book_summary
 
 
 def render(ctx):
+    sigma = ctx['sigma']
     _PLT_BDR = ctx['_PLT_BDR']
     _PLT_BG = ctx['_PLT_BG']
     _PLT_BG2 = ctx['_PLT_BG2']
@@ -460,19 +461,19 @@ def render(ctx):
     st.markdown(f'<div class="section-header">{st.session_state.get("active_token_ticker","XDC")} IMPLIED VOL PROXY — FROM BTC/ETH SURFACE</div>', unsafe_allow_html=True)
     st.markdown(
         '<div style="font-size:11px;color:#8d9fb5;margin-bottom:14px;line-height:1.8;">'
-        'XDC has no listed options. This estimates XDC IV by interpolating the BTC and ETH '
-        'surfaces at the same moneyness/tenor, then applying a <strong style="color:#f0a500">1.5× '
-        'liquidity premium</strong> + wing steepening. Use this as your OTC negotiation anchor.</div>',
+        'The token has no listed options. Its curve is the <strong style="color:#f0a500">vol used for pricing</strong>: '
+        'your ATM vol (base + liquidity premium) times the shape of the BTC smile at the same tenor, with '
+        'moneyness scaled by the vol ratio. BTC and ETH surfaces are shown for reference.</div>',
         unsafe_allow_html=True
     )
 
     # Compute proxy across a range of moneynesses for the chosen tenor (cached)
     @st.cache_data(ttl=CACHE_TTL_DERIBIT, show_spinner=False)
-    def _compute_xdc_proxy_curve(_df_btc_hash, _df_eth_hash, _tenor, _df_btc, _df_eth):
+    def _compute_xdc_proxy_curve(_df_btc_hash, _df_eth_hash, _tenor, _df_btc, _df_eth, _token_atm):
         mon_range = np.arange(0.60, 1.61, 0.05)
         btc_ivs, eth_ivs, xdc_ivs = [], [], []
         for mon in mon_range:
-            b_iv, e_iv, x_iv = estimate_xdc_iv(_df_btc, _df_eth, mon, _tenor)
+            b_iv, e_iv, x_iv = estimate_xdc_iv(_df_btc, _df_eth, mon, _tenor, _token_atm)
             btc_ivs.append(b_iv)
             eth_ivs.append(e_iv)
             xdc_ivs.append(x_iv)
@@ -481,7 +482,7 @@ def render(ctx):
     _btc_hash = hash(str(len(df_btc))) if df_btc is not None and len(df_btc) > 0 else 0
     _eth_hash = hash(str(len(df_eth))) if df_eth is not None and len(df_eth) > 0 else 0
     mon_range, btc_ref_ivs, eth_ref_ivs, xdc_proxy_ivs = _compute_xdc_proxy_curve(
-        _btc_hash, _eth_hash, xdc_T_days_vs, df_btc, df_eth
+        _btc_hash, _eth_hash, xdc_T_days_vs, df_btc, df_eth, round(sigma, 6)
     )
 
     fig_xdc_proxy = go.Figure()
@@ -500,7 +501,7 @@ def render(ctx):
     if any(v is not None for v in xdc_proxy_ivs):
         xdc_clean = [v if v is not None else np.nan for v in xdc_proxy_ivs]
         fig_xdc_proxy.add_trace(go.Scatter(
-            x=mon_range, y=xdc_clean, name="XDC Proxy (1.5× premium)",
+            x=mon_range, y=xdc_clean, name=f"{st.session_state.get('active_token_ticker','XDC')} pricing vol",
             line=dict(color="#00d4ff", width=3),
             fill="tozeroy", fillcolor="rgba(0,212,255,0.05)"
         ))
@@ -523,7 +524,7 @@ def render(ctx):
     st.plotly_chart(fig_xdc_proxy, use_container_width=True, key=_next_chart_key())
 
     # Point estimate for user's chosen tenor + moneyness
-    btc_pt, eth_pt, xdc_pt = estimate_xdc_iv(df_btc, df_eth, xdc_moneyness_vs, xdc_T_days_vs)
+    btc_pt, eth_pt, xdc_pt = estimate_xdc_iv(df_btc, df_eth, xdc_moneyness_vs, xdc_T_days_vs, sigma)
 
     proxy_cols = st.columns(4)
     def vs_card(label, val, sub, color):
@@ -541,8 +542,8 @@ def render(ctx):
         st.markdown(vs_card("ETH IV (ref)", eth_pt,
             f"Mon={xdc_moneyness_vs:.2f}, T={xdc_T_days_vs}d", "#b388ff"), unsafe_allow_html=True)
     with proxy_cols[2]:
-        st.markdown(vs_card("XDC IV PROXY", xdc_pt,
-            "1.5× liquidity premium applied", "#00d4ff"), unsafe_allow_html=True)
+        st.markdown(vs_card(f"{st.session_state.get('active_token_ticker','XDC')} PRICING VOL", xdc_pt,
+            f"ATM {sigma:.0%} × BTC smile shape", "#00d4ff"), unsafe_allow_html=True)
     with proxy_cols[3]:
         # Price the option at proxy IV
         if xdc_pt is not None:
@@ -552,7 +553,7 @@ def render(ctx):
             call_proxy = black_scholes(spot, K_proxy, T_proxy, r, proxy_sigma_frac, "call")
             put_proxy  = black_scholes(spot, K_proxy, T_proxy, r, proxy_sigma_frac, "put")
             st.markdown(f'''<div class="metric-card" style="border-left-color:#00e676">
-                <div class="metric-label">XDC BS PRICE @ PROXY IV</div>
+                <div class="metric-label">BS PRICE AT PRICING VOL</div>
                 <div style="font-size:13px;color:#00e676;margin-top:6px;">
                     Call: ${call_proxy:.6f} ({call_proxy/spot*100:.2f}% spot)<br>
                     Put:  ${put_proxy:.6f}  ({put_proxy/spot*100:.2f}% spot)
@@ -560,7 +561,7 @@ def render(ctx):
                 <div class="metric-sub">K={xdc_moneyness_vs:.2f}× spot, T={xdc_T_days_vs}d</div>
             </div>''', unsafe_allow_html=True)
         else:
-            st.markdown(vs_card("XDC BS PRICE", None, "Need BTC/ETH data", "#7b8ea6"),
+            st.markdown(vs_card("XDC BS PRICE", None, "Need Deribit BTC data", "#7b8ea6"),
                         unsafe_allow_html=True)
 
     # ── RAW DATA TABLE ────────────────────────────────────────────────

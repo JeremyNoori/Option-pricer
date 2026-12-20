@@ -182,3 +182,15 @@ def monte_carlo_price(S, K, T, r, sigma, option_type='call', n_sims=50000, seed=
     price = np.exp(-r * T) * np.mean(payoffs)
     std_err = np.exp(-r * T) * np.std(payoffs) / np.sqrt(n_sims)
     return price, std_err, S_T
+
+
+def ewma_vol(prices, lam=0.94):
+    """Annualised RiskMetrics EWMA volatility of daily log returns (seeded with the first 5 returns)."""
+    prices = np.asarray(prices, dtype=float)
+    rets = np.log(prices[1:] / prices[:-1])
+    if len(rets) < 6:
+        return float("nan")
+    var = np.var(rets[:5])
+    for x in rets[5:]:
+        var = lam * var + (1 - lam) * x * x
+    return float(np.sqrt(var * 365))

@@ -1,10 +1,10 @@
 """Sidebar inputs. Returns the pricing context used by every section."""
 import warnings
 
-import numpy as np
 import streamlit as st
 
 warnings.filterwarnings("ignore")
+from pricer.models import ewma_vol
 from pricer.cache import _cache_clear_all, _request_live_refresh, cache_stats  # noqa: F401
 from pricer.data import cached_api_health, cached_coin_history, cached_coin_price  # noqa: F401
 from pricer.models import historical_volatility  # noqa: F401
@@ -80,45 +80,44 @@ def render_sidebar():
 
         st.markdown('<div class="section-header">VOLATILITY</div>', unsafe_allow_html=True)
     
-        vol_mode = st.selectbox("Vol Source", ["Manual Input", f'Auto from {st.session_state.get("active_token_ticker","Token")} History', "GARCH (EWMA)"])
-    
-        if vol_mode == "Manual Input":
-            hv = st.slider("Historical Vol (annual)", 0.10, 2.50, 0.80, 0.05)
-            iv_spread = st.slider("OTC IV Spread (add to HV)", 0.0, 0.30, 0.10, 0.01)
-            sigma = hv + iv_spread
-        elif "Auto from" in vol_mode:
-            _cid_vol = st.session_state.get("active_coin_id", "xdce-crowd-sale")
-            _cid_vol = _cid_vol if _cid_vol != "custom" else "xdce-crowd-sale"
-            _ticker_vol = st.session_state.get("active_token_ticker", "XDC")
-            price_hist = cached_coin_history(_cid_vol, _ticker_vol, 90)
-            if price_hist:
-                hv_30 = historical_volatility(price_hist[-31:], 30)
-                hv_90 = historical_volatility(price_hist, 90)
-                st.metric("30d HV", f"{hv_30:.1%}")
-                st.metric("90d HV", f"{hv_90:.1%}")
-                hv = hv_30
-            else:
-                st.warning("Could not fetch history")
-                hv = 0.80
-            iv_spread = st.slider("OTC Spread", 0.0, 0.30, 0.10, 0.01)
-            sigma = hv + iv_spread
-        else:  # EWMA
-            _cid_vol = st.session_state.get("active_coin_id", "xdce-crowd-sale")
-            _cid_vol = _cid_vol if _cid_vol != "custom" else "xdce-crowd-sale"
-            _ticker_vol = st.session_state.get("active_token_ticker", "XDC")
-            price_hist = cached_coin_history(_cid_vol, _ticker_vol, 90)
-            if price_hist and len(price_hist) > 5:
-                log_rets = np.log(np.array(price_hist[1:]) / np.array(price_hist[:-1]))
-                lam_ewma = 0.94
-                ewma_var = np.var(log_rets[:5])
-                for r in log_rets[5:]:
-                    ewma_var = lam_ewma * ewma_var + (1 - lam_ewma) * r**2
-                hv = np.sqrt(ewma_var * 365)
-                st.metric("EWMA Vol (λ=0.94)", f"{hv:.1%}")
-            else:
-                hv = 0.80
-            iv_spread = st.slider("OTC Spread", 0.0, 0.30, 0.10, 0.01)
-            sigma = hv + iv_spread
+        # ATM vol: realised history by default (a manual 80% default nearly doubled
+        # premiums vs XDC's ~50% realised vol). Liquidity premium added on top.
+        _cid_vol = st.session_state.get("active_coin_id", "xdce-crowd-sale")
+        _cid_vol = _cid_vol if _cid_vol != "custom" else "xdce-crowd-sale"
+        _ticker_vol = st.session_state.get("active_token_ticker", "XDC")
+        price_hist = cached_coin_history(_cid_vol, _ticker_vol, 90)
+        _has_hist = bool(price_hist) and len(price_hist) > 31
+        hv_30 = historical_volatility(price_hist, 30) if _has_hist else None
+        hv_90 = historical_volatility(price_hist, 90) if _has_hist else None
+        hv_ewma = ewma_vol(price_hist) if _has_hist else None
+
+        _SOURCES = ["Realised 30d", "Realised 90d", "EWMA (λ 0.94)", "Manual"]
+        vol_mode = st.selectbox("ATM vol source", _SOURCES, index=0 if _has_hist else 3, key="vol_source",
+                                help="Realised volatility of the token's daily returns. Manual lets you set it.")
+        if vol_mode == "Manual" or not _has_hist:
+            if not _has_hist and vol_mode != "Manual":
+                st.warning("No price history: using a manual vol.")
+            hv = st.slider("Manual ATM vol", 0.10, 2.50, float(round(hv_30, 2)) if hv_30 else 0.60, 0.01,
+                           key="vol_manual")
+        else:
+            hv = {"Realised 30d": hv_30, "Realised 90d": hv_90, "EWMA (λ 0.94)": hv_ewma}[vol_mode]
+        _prem_pts = st.slider("Liquidity premium (vol pts)", 0, 40, 10, 1, key="vol_premium",
+                              help="Added to the ATM vol for illiquidity and dealer margin.")
+        iv_spread = _prem_pts / 100
+        sigma = hv + iv_spread           # ATM vol used for pricing
+        smile_mode = st.radio("Smile", ["Market (Deribit)", "Flat"], horizontal=True, key="smile_mode",
+                              help="Market: strike-dependent vol shaped like Deribit's listed smile at the same tenor.")
+
+        _rows = "".join(
+            f'<div class="vrow"><span>{k}</span><span>{v:.1%}</span></div>'
+            for k, v in [("Realised 30d", hv_30), ("Realised 90d", hv_90), ("EWMA", hv_ewma)] if v is not None
+        )
+        st.markdown(f'''<div class="volpanel">{_rows}
+            <div class="vrow used"><span>ATM vol used</span><span>{sigma:.1%}</span></div></div>''',
+                    unsafe_allow_html=True)
+        if hv_30 is not None and abs(hv - hv_30) > 0.15:
+            st.warning(f"Base vol {hv:.0%} is {abs(hv - hv_30) * 100:.0f} vol pts "
+                       f"{'above' if hv > hv_30 else 'below'} 30-day realised ({hv_30:.0%}).")
 
         st.markdown('<div class="section-header">CONTRACT TERMS</div>', unsafe_allow_html=True)
     
@@ -156,4 +155,4 @@ def render_sidebar():
             st.rerun()
 
     _l = locals()
-    return {k: _l.get(k) for k in ['spot', 'sigma', 'T', 'T_days', 'r', 'hv', 'notional', 'model_choice', 'lam_j', 'mu_j', 'sig_j', 'use_jump', 'coin_id', 'token_ticker', 'vol_mode', 'iv_spread', 'price_hist', 'hv_30', 'hv_90', 'live_price']}
+    return {k: _l.get(k) for k in ['spot', 'sigma', 'T', 'T_days', 'r', 'hv', 'notional', 'model_choice', 'lam_j', 'mu_j', 'sig_j', 'use_jump', 'coin_id', 'token_ticker', 'vol_mode', 'iv_spread', 'price_hist', 'hv_30', 'hv_90', 'live_price', 'hv_ewma', 'smile_mode']}

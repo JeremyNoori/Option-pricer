@@ -7,6 +7,7 @@ import streamlit as st
 from plotly.subplots import make_subplots
 
 warnings.filterwarnings("ignore")
+from pricer.ui import header
 from pricer.theme import _next_chart_key  # noqa: F401
 
 
@@ -78,33 +79,27 @@ def render(ctx):
     )
     st.plotly_chart(fig_payoff, use_container_width=True, key=_next_chart_key())
 
-    # Vol smile — scrollable container to avoid oversized chart at top bracket
-    st.markdown('<div class="section-header">IMPLIED VOL SMILE (OTC PRICING)</div>', unsafe_allow_html=True)
-
-    # Expanded strike range for higher-resolution smile
+    # Vol smile actually used for pricing (Deribit shape scaled to the token's ATM vol)
+    header("Vol smile used for pricing",
+           f"Strike-dependent vol at {ctx['T_days']}d. Shape: {ctx['smile_label']}. Dotted line: base vol ({ctx['vol_mode']}).")
     smile_offsets = np.arange(0.50, 1.81, 0.05)
-    smile_labels  = [f"{(o-1)*100:+.0f}%" for o in smile_offsets]
-    iv_smile = [sigma * (1 + 0.08 * abs(o - 1)**1.2 + 0.04 * (o - 1)) for o in smile_offsets]
+    smile_labels = [f"{(o-1)*100:+.0f}%" for o in smile_offsets]
+    iv_smile = ctx["smile_vols_for"]([spot * o for o in smile_offsets])
 
     fig_smile = go.Figure()
     fig_smile.add_trace(go.Scatter(
         x=smile_labels, y=[v * 100 for v in iv_smile],
         line=dict(color='#00d4ff', width=2.5),
         fill='tozeroy', fillcolor='rgba(0,212,255,0.05)',
-        name='OTC IV',
-        hovertemplate="Strike: %{x}<br>IV: %{y:.1f}%<extra></extra>"
+        name='Pricing vol',
+        hovertemplate="Strike: %{x}<br>Vol: %{y:.1f}%<extra></extra>"
     ))
     fig_smile.add_hline(y=hv * 100, line_dash="dot", line_color="#f0a500",
-                         annotation_text=f"HV {hv:.0%}", annotation_font_color="#f0a500")
+                        annotation_text=f"Base {hv:.0%}", annotation_font_color="#f0a500")
     fig_smile.update_layout(
-        plot_bgcolor=_PLT_BG, paper_bgcolor=_PLT_BG,
-        font=dict(family='IBM Plex Mono', color=_PLT_TXT, size=11),
-        xaxis=dict(gridcolor=_PLT_GRID, title='Strike (% from ATM)',
-                   rangeslider=dict(visible=True, thickness=0.08)),
-        yaxis=dict(gridcolor=_PLT_GRID, title='Implied Vol (%)',
-                   fixedrange=False),
-        height=360, margin=dict(t=10, b=40),
-        dragmode='pan',
+        xaxis=dict(title='Strike (% from ATM)'),
+        yaxis=dict(title='Vol (%)', ticksuffix='%'),
+        height=340, margin=dict(t=10, b=40), showlegend=False,
     )
     config_smile = {'scrollZoom': True, 'displayModeBar': True}
     st.plotly_chart(fig_smile, use_container_width=True, key=_next_chart_key(),

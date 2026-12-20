@@ -63,7 +63,7 @@ _qp_view = st.query_params.get("view")
 if "nav_view" not in st.session_state:
     st.session_state["nav_view"] = _qp_view if _qp_view in SECTIONS else "matrix"
 view = st.segmented_control(
-    "Section", options=list(SECTIONS), format_func=lambda k: SECTIONS[k][0],
+    "Section", options=list(SECTIONS), format_func=lambda k: SECTIONS[k][0] if k in SECTIONS else str(k),
     key="nav_view", label_visibility="collapsed",
 ) or "matrix"
 if st.query_params.get("view") != view:

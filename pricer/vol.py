@@ -4,8 +4,10 @@ from datetime import datetime
 
 import numpy as np
 import pandas as pd
+import streamlit as st
 
 warnings.filterwarnings("ignore")
+from pricer.smile import build_curve, curve_iv, shape_multiplier, tenor_weights
 from pricer.cache import _cache_get, _cache_set  # noqa: F401
 from pricer.config import CACHE_TTL_COMPUTATION, CACHE_TTL_DERIBIT  # noqa: F401
 from pricer.data import cached_deribit_book, cached_deribit_index, deribit_get  # noqa: F401
@@ -135,20 +137,61 @@ def interpolate_iv_at(df, target_moneyness, target_T_days, iv_col="mark_iv"):
         slice_df[iv_col].values
     ))
 
-def estimate_xdc_iv(df_btc, df_eth, target_moneyness, target_T_days):
+def estimate_xdc_iv(df_btc, df_eth, target_moneyness, target_T_days, token_atm=None):
     """
-    Estimate XDC implied vol from BTC/ETH surfaces + micro-cap premium.
-    Returns (btc_iv, eth_iv, xdc_iv_estimate).
+    Token implied vol at a moneyness/tenor, in %, using the same smile engine as pricing:
+    token ATM vol x BTC smile shape (moneyness scaled by the vol ratio).
+    Returns (btc_iv, eth_iv, token_iv); token_iv is None when token_atm is not given.
     """
     btc_iv = interpolate_iv_at(df_btc, target_moneyness, target_T_days)
     eth_iv = interpolate_iv_at(df_eth, target_moneyness, target_T_days)
-    available = [v for v in [btc_iv, eth_iv] if v is not None]
-    if not available:
-        return None, None, None
-    proxy_iv   = np.mean(available)
-    wing_factor = 1.0 + 0.4 * abs(target_moneyness - 1.0) * 2
-    xdc_iv_est  = proxy_iv * 1.5 * wing_factor   # 1.5x liquidity premium + wing steepening
-    return btc_iv, eth_iv, xdc_iv_est
+    tok_iv = None
+    if token_atm:
+        cw = smile_for_tenor("BTC", target_T_days)["curves_weights"]
+        if cw:
+            tok_iv = 100 * token_atm * shape_multiplier(cw, float(np.log(target_moneyness)), token_atm)
+    return btc_iv, eth_iv, tok_iv
+
+
+@st.cache_data(ttl=None, show_spinner=False)
+def deribit_smile_curves(currency="BTC"):
+    """OTM smile per listed expiry from Deribit mark IVs: {T_days: (k, iv)}. Cleared on Refresh."""
+    try:
+        idx = cached_deribit_index(currency)
+        df = parse_book_summary(cached_deribit_book(currency), idx)
+    except Exception:
+        return {}
+    if df.empty:
+        return {}
+    otm = df[((df["option_type"] == "put") & (df["moneyness"] < 1.0)) |
+             ((df["option_type"] == "call") & (df["moneyness"] >= 1.0))]
+    curves = {}
+    for t_days, grp in otm.groupby("T_days"):
+        if t_days < 2:
+            continue  # expiring options have unstable marks
+        c = build_curve(grp["log_moneyness"].values, grp["mark_iv"].values / 100.0)
+        if c is not None:
+            curves[int(t_days)] = (c[0].tolist(), c[1].tolist())
+    return curves
+
+
+def smile_for_tenor(currency, target_days):
+    """Bracketing expiries and weights for a tenor. curves_weights is [] if Deribit is unavailable."""
+    curves = deribit_smile_curves(currency)
+    if not curves:
+        return {"curves_weights": [], "label": "flat (Deribit unavailable)", "ref_atm": None}
+    days = sorted(curves)
+    picks = tenor_weights(days, target_days)
+    cw = [((np.array(curves[days[i]][0]), np.array(curves[days[i]][1])), w) for i, w in picks]
+    ref_atm = sum(w * curve_iv(c, 0.0) for c, w in cw)
+    label = " / ".join(f"{days[i]}d" for i, _ in picks)
+    return {"curves_weights": cw, "label": f"{currency} {label}", "ref_atm": ref_atm}
+
+
+def smile_currency_for(ticker):
+    """Deribit book whose smile shape is borrowed: the token's own if listed, else BTC."""
+    return ticker if ticker in ("BTC", "ETH") else "BTC"
+
 
 def market_skew_signal(currency="BTC", target_days=30):
     """

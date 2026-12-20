@@ -11,7 +11,7 @@ from scipy.optimize import brentq
 
 warnings.filterwarnings("ignore")
 from pricer.config import esc  # noqa: F401
-from pricer.models import black_scholes, merton_jump_diffusion, monte_carlo_price  # noqa: F401
+from pricer.models import black_scholes, merton_jump_diffusion, monte_carlo_price, compute_greeks  # noqa: F401
 from pricer.theme import _next_chart_key  # noqa: F401
 
 
@@ -93,13 +93,18 @@ def render(ctx):
                 except Exception:
                     implied_vol = None
 
-                # Fair values from all models
-                fv_bs  = black_scholes(q_spot, q_strike, q_T, q_r, sigma, q_option_type)
-                fv_mjd = merton_jump_diffusion(q_spot, q_strike, q_T, q_r, sigma, 0.5, -0.1, 0.2, q_option_type)
-                fv_mc, _, _ = monte_carlo_price(q_spot, q_strike, q_T, q_r, sigma, q_option_type)
-                fv_mcj, _, _ = monte_carlo_price(q_spot, q_strike, q_T, q_r, sigma, q_option_type,
-                                                  jump=True, lam=0.5, mu_j=-0.1, sigma_j=0.2)
-                fv_avg = np.mean([fv_bs, fv_mjd, fv_mc, fv_mcj])
+                # Our vol at this quote's strike and tenor (smile-aware), then fair value.
+                # Fair value = Black-Scholes at our vol; the other models are shown as a range,
+                # not averaged in (BS and MC are the same model, so an average double-counts it).
+                our_vol = ctx["vol_at"](q_strike, q_spot, q_T_days)
+                fv_bs  = black_scholes(q_spot, q_strike, q_T, q_r, our_vol, q_option_type)
+                fv_mjd = merton_jump_diffusion(q_spot, q_strike, q_T, q_r, our_vol,
+                                               ctx["lam_j"], ctx["mu_j"], ctx["sig_j"], q_option_type)
+                fv_mc, _, _ = monte_carlo_price(q_spot, q_strike, q_T, q_r, our_vol, q_option_type)
+                fv_mcj, _, _ = monte_carlo_price(q_spot, q_strike, q_T, q_r, our_vol, q_option_type,
+                                                  jump=True, lam=ctx["lam_j"], mu_j=ctx["mu_j"], sigma_j=ctx["sig_j"])
+                fv_avg = fv_bs
+                _vega = compute_greeks(q_spot, q_strike, q_T, q_r, our_vol, q_option_type)["vega"]
 
                 moneyness_pct = (q_spot / q_strike - 1) * 100
 
@@ -121,7 +126,10 @@ def render(ctx):
                     'fv_mc':           fv_mc,
                     'fv_mcj':          fv_mcj,
                     'fv_avg':          fv_avg,
-                    'our_sigma':       sigma,
+                    'our_sigma':       our_vol,
+                    'vol_spread_pts':  (implied_vol - our_vol) * 100 if implied_vol else None,
+                    'fv_range':        (min(fv_bs, fv_mjd, fv_mc, fv_mcj), max(fv_bs, fv_mjd, fv_mc, fv_mcj)),
+                    'vega_per_pt':     _vega,
                     'overcharge_abs':  q_quoted_price - fv_avg,
                     'overcharge_pct':  (q_quoted_price / fv_avg - 1) * 100 if fv_avg > 0 else 0,
                     'moneyness_pct':   moneyness_pct,
@@ -183,7 +191,7 @@ def render(ctx):
                 <div class="metric-card" style="border-left-color:{iv_color}">
                     <div class="metric-label">IMPLIED VOL (BACK-SOLVED)</div>
                     <div class="metric-value" style="font-size:18px;color:{iv_color};">{iv_str}</div>
-                    <div class="metric-sub">Our σ: {q["our_sigma"]:.1%} &nbsp;|&nbsp; 
+                    <div class="metric-sub">Our vol at strike: {q["our_sigma"]:.1%} &nbsp;|&nbsp; 
                     Spread: <span style="color:{iv_color}">{iv_vs_ours:+.1f}pp</span></div>
                 </div>
                 ''', unsafe_allow_html=True)
@@ -215,7 +223,7 @@ def render(ctx):
                 'T (days)':    q['T_days'],
                 'Quoted ($)':  f"${q['quoted_price']:.6f}",
                 'Impl. Vol':   iv_str,
-                'Our σ':       f"{q['our_sigma']:.1%}",
+                'Our vol @K':     f"{q['our_sigma']:.1%}",
                 'IV Spread':   f"{((q['implied_vol'] or 0) - q['our_sigma'])*100:+.1f}pp",
                 'FV BS':       f"${q['fv_bs']:.6f}",
                 'FV Jump':     f"${q['fv_mjd']:.6f}",
@@ -243,23 +251,26 @@ def render(ctx):
             fig_iv = make_subplots(rows=1, cols=2,
                 subplot_titles=["IMPLIED VOL BY QUOTE", "QUOTED vs FAIR VALUE"])
 
-            bar_colors = ['#ff4b6e' if iv > sigma*100 + 5 else '#f0a500' if iv > sigma*100 else '#00e676'
-                          for iv in ivs]
+            our_vols = [q.get('our_sigma', sigma) * 100 for q in st.session_state.quotes]
+            bar_colors = ['#ff4b6e' if iv > ov + 5 else '#f0a500' if iv > ov else '#00e676'
+                          for iv, ov in zip(ivs, our_vols)]
 
             fig_iv.add_trace(go.Bar(
                 x=labels_q, y=ivs, name='Implied Vol (%)',
                 marker_color=bar_colors, marker_line_width=0,
                 text=[f"{v:.1f}%" for v in ivs], textposition='outside'
             ), row=1, col=1)
-            fig_iv.add_hline(y=sigma*100, line_color='#00d4ff', line_dash='dash',
-                             annotation_text=f"Our σ={sigma:.0%}", row=1, col=1)
+            fig_iv.add_trace(go.Scatter(
+                x=labels_q, y=our_vols, mode='markers', name='Our vol at strike',
+                marker=dict(symbol='line-ew-open', size=28, color='#00d4ff', line=dict(width=3))
+            ), row=1, col=1)
 
             fig_iv.add_trace(go.Bar(
                 x=labels_q, y=quoted_ps, name='Quoted Price',
                 marker_color='#f0a500', marker_line_width=0, opacity=0.8
             ), row=1, col=2)
             fig_iv.add_trace(go.Bar(
-                x=labels_q, y=fv_avgs, name='Our Fair Value (avg)',
+                x=labels_q, y=fv_avgs, name='Our fair value',
                 marker_color='#00d4ff', marker_line_width=0, opacity=0.8
             ), row=1, col=2)
 
@@ -309,8 +320,10 @@ def render(ctx):
 
             with ag_cols[0]:
                 avg_iv = np.mean(valid_ivs) if valid_ivs else 0
+                _spreads = [q['vol_spread_pts'] for q in st.session_state.quotes if q.get('vol_spread_pts') is not None]
+                avg_spread = float(np.mean(_spreads)) if _spreads else 0.0
                 st.markdown(ag_card("AVG IMPLIED VOL", f"{avg_iv:.1f}%",
-                    f"vs our {sigma:.0%} → {avg_iv - sigma*100:+.1f}pp", '#f0a500'), unsafe_allow_html=True)
+                    f"{avg_spread:+.1f} vol pts vs our vol at each strike", '#f0a500'), unsafe_allow_html=True)
             with ag_cols[1]:
                 iv_range = max(valid_ivs) - min(valid_ivs) if len(valid_ivs) > 1 else 0
                 st.markdown(ag_card("IV RANGE", f"{iv_range:.1f}pp",
@@ -339,12 +352,12 @@ def render(ctx):
             verdict_color = '#ff4b6e' if avg_overcharge > 15 else '#f0a500' if avg_overcharge > 5 else '#00e676'
             verdict_text  = (
                 f"Counterparties are pricing significantly above fair value on average (+{avg_overcharge:.1f}%). "
-                f"The implied vol spread over your model vol is {np.mean(valid_ivs) - sigma*100:+.1f}pp — "
-                "push back on the vol, not the premium. Negotiate IV down to at most "
-                f"{sigma*100 + 5:.0f}% to get fair pricing."
+                f"On average they charge {avg_spread:+.1f} vol points over our vol at the same strike — "
+                "push back on the vol, not the premium. Aim for at most +5 vol points over our "
+                "strike vol."
                 if avg_overcharge > 10 else
                 f"Quotes are broadly in line with fair value (avg overcharge: {avg_overcharge:+.1f}%). "
-                f"The IV spread of {np.mean(valid_ivs) - sigma*100:+.1f}pp is within normal OTC bid/ask. "
+                f"The spread of {avg_spread:+.1f} vol points over our strike vol is within normal OTC bid/ask. "
                 "Pick the quote with lowest implied vol."
                 if avg_overcharge > 0 else
                 f"Counterparties are quoting below your fair value ({avg_overcharge:.1f}%). "
@@ -376,7 +389,7 @@ def render(ctx):
                     Quoted premium: <strong style="color:#e8f4fd">${q["quoted_price"]:.6f}</strong>
                     &nbsp;|&nbsp; Our fair value (avg 4 models): <strong style="color:#e8f4fd">${q["fv_avg"]:.6f}</strong><br>
                     Back-solved IV: <strong style="color:{iv_col}">{iv_str}</strong>
-                    &nbsp;|&nbsp; Our σ: <strong style="color:#e8f4fd">{q["our_sigma"]:.1%}</strong>
+                    &nbsp;|&nbsp; Our vol at strike: <strong style="color:#e8f4fd">{q["our_sigma"]:.1%}</strong>
                     &nbsp;|&nbsp; IV spread: <strong style="color:{iv_col}">{iv_vs:+.1f}pp</strong><br>
                     Overcharge vs fair: <strong style="color:{oc_col}">{q["overcharge_pct"]:+.1f}%</strong>
                     &nbsp;|&nbsp; USD impact on ${q["notional"]:,} notional: 
