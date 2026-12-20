@@ -553,9 +553,9 @@ h1, h2, h3 {{ font-family: var(--sans); font-weight: 600; letter-spacing: -0.2px
 /* ── Section navigation (segmented control) ───────── */
 [data-testid="stButtonGroup"] {{ margin-bottom: 6px; }}
 [data-testid="stButtonGroup"] button {{
-    font-family: var(--sans) !important; font-size: 13px !important; font-weight: 500; white-space: nowrap;
+    font-family: var(--sans) !important; font-size: 12.5px !important; font-weight: 500; white-space: nowrap;
     background: transparent !important; color: var(--text-2) !important;
-    border: 1px solid var(--border) !important; padding: 4px 14px !important; min-height: 34px;
+    border: 1px solid var(--border) !important; padding: 4px 10px !important; min-height: 32px;
 }}
 [data-testid="stButtonGroup"] button:hover {{ color: var(--text) !important; border-color: #2e4a60 !important; }}
 [data-testid="stButtonGroup"] button[kind="segmented_controlActive"],
